@@ -1,0 +1,3121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examination System - by Mohamed Salah</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --primary-hover: #1d4ed8;
+            --secondary-color: #64748b;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-light: #64748b;
+            
+            /* Feedback Colors */
+            --success-bg: #d1fae5;
+            --success-text: #065f46;
+            --error-border: #ef4444;
+            --highlight-bg: #fef08a; /* #fef08a */
+            --explanation-bg: #FFF9E6; /* #FFF9E6 */
+
+            /* Difficulty Colors */
+            --easy: #22c55e;
+            --medium: #eab308;
+            --hard: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Utilities */
+        .hidden { display: none !important; }
+        .fade-in { animation: fadeIn 0.4s ease-in-out; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        /* Layout */
+        header {
+            text-align: center;
+            padding: 2rem 1rem;
+            background: var(--card-bg);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        h1 {
+            color: var(--primary-color);
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            font-family: 'Cairo', sans-serif;
+            font-size: 1.4rem;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .heart {
+            color: #e11d48;
+            animation: pulse 1.5s infinite;
+            display: inline-block;
+        }
+
+        main {
+            flex: 1;
+            max-width: 900px;
+            margin: 0 auto;
+            width: 100%;
+            padding: 2rem 1rem;
+        }
+
+        footer {
+            text-align: center;
+            padding: 1.5rem;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            background: var(--card-bg);
+            border-top: 1px solid #e2e8f0;
+        }
+
+        /* Home View */
+        .lecture-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .lecture-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+            border: 2px solid transparent;
+            text-align: center;
+        }
+
+        .lecture-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            border-color: var(--primary-color);
+        }
+
+        .lecture-card h2 {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+            color: var(--primary-color);
+        }
+
+        .lecture-card p {
+            color: var(--text-light);
+            font-size: 0.95rem;
+        }
+
+        /* Exam View */
+        .timer-bar-container {
+            position: sticky;
+            top: 10px;
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            backdrop-filter: blur(5px);
+        }
+
+        .timer-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-main);
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary-color);
+            width: 100%;
+            transition: width 1s linear, background-color 0.3s;
+        }
+
+        .question-list {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            padding-bottom: 80px; /* Space for fixed button */
+        }
+
+        .question-card {
+            background: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+
+        .difficulty-badge {
+            font-size: 0.75rem;
+            padding: 4px 10px;
+            border-radius: 20px;
+            color: white;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            flex-shrink: 0;
+            margin-left: 10px;
+        }
+
+        .diff-easy { background-color: var(--easy); }
+        .diff-medium { background-color: var(--medium); }
+        .diff-hard { background-color: var(--hard); }
+
+        .question-text {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            font-weight: 500;
+            margin-bottom: 1.5rem;
+        }
+
+        .keyword {
+            background-color: var(--highlight-bg);
+            padding: 2px 4px;
+            border-radius: 4px;
+            font-weight: 600;
+            color: #854d0e;
+        }
+
+        .choices {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .choice-label {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .choice-label:hover {
+            border-color: var(--primary-color);
+            background-color: #f1f5f9;
+        }
+
+        .choice-label input[type="radio"] {
+            margin-right: 12px;
+            accent-color: var(--primary-color);
+            transform: scale(1.2);
+        }
+
+        /* Result View */
+        .score-header {
+            text-align: center;
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 2rem;
+        }
+
+        .score-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        .motivation {
+            font-family: 'Cairo', sans-serif;
+            font-size: 1.2rem;
+            color: var(--text-main);
+            margin-top: 0.5rem;
+        }
+
+        .review-question {
+            border-left: 5px solid #e2e8f0;
+        }
+
+        .review-question.correct-answer-card {
+            border-left-color: var(--easy);
+        }
+
+        .review-question.wrong-answer-card {
+            border-left-color: var(--hard);
+        }
+
+        .explanation-box {
+            background-color: var(--explanation-bg);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            font-family: 'Cairo', sans-serif;
+            font-size: 1rem;
+            color: #422006;
+            direction: rtl;
+            text-align: right;
+            border: 1px solid #fcd34d;
+        }
+
+        /* Choice Styling in Review Mode */
+        .choice-label.review-correct {
+            background-color: var(--success-bg);
+            border-color: var(--success-bg);
+            color: var(--success-text);
+            font-weight: 600;
+        }
+
+        .choice-label.review-wrong {
+            border: 2px solid var(--error-border);
+            background-color: #fef2f2;
+        }
+        
+        .choice-label.review-wrong input[type="radio"] {
+            accent-color: var(--error-border);
+        }
+
+        /* Buttons */
+        .btn-group {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: var(--card-bg);
+            padding: 1rem;
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            box-shadow: 0 -4px 6px -1px rgba(0,0,0,0.05);
+            z-index: 90;
+        }
+
+        .btn {
+            padding: 0.8rem 1.5rem;
+            border-radius: 8px;
+            border: none;
+            font-family: inherit;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-secondary {
+            background-color: #e2e8f0;
+            color: var(--text-main);
+        }
+
+        .btn-secondary:hover {
+            background-color: #cbd5e1;
+        }
+
+        /* Footer specific */
+        .footer-bottom {
+            position: relative;
+            z-index: 50;
+            background: var(--card-bg);
+            margin-top: auto;
+        }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 1.4rem; }
+            .subtitle { font-size: 1.1rem; }
+            .btn-group { flex-direction: column-reverse; }
+            .btn { width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Examination System</h1>
+        <div class="subtitle">صلّ على النبي ﷺ <span class="heart">❤️</span></div>
+    </header>
+
+    <main>
+        <!-- HOME VIEW -->
+        <div id="home-view" class="fade-in">
+            <div class="lecture-grid" id="lecture-list">
+                <!-- Lectures will be injected here -->
+            </div>
+        </div>
+
+        <!-- EXAM VIEW -->
+        <div id="exam-view" class="hidden fade-in">
+            <div class="timer-bar-container">
+                <div class="timer-info">
+                    <span id="timer-label">Time Remaining: 15:00</span>
+                    <span id="timer-percentage">100%</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" id="timer-bar"></div>
+                </div>
+            </div>
+
+            <h2 id="exam-title" style="margin-bottom: 1.5rem; color: var(--primary-color);"></h2>
+            
+            <div class="question-list" id="questions-container">
+                <!-- Questions injected here -->
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-secondary" onclick="goHome()">🏠 Back to Main Menu</button>
+                <button class="btn btn-primary" onclick="finishExam()">Finish Exam</button>
+            </div>
+        </div>
+
+        <!-- RESULT VIEW -->
+        <div id="result-view" class="hidden fade-in">
+            <div class="score-header">
+                <div class="score-value" id="final-score">0/0</div>
+                <div class="motivation" id="motivational-msg"></div>
+            </div>
+
+            <div class="question-list" id="review-container">
+                <!-- Review questions injected here -->
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-secondary" onclick="goHome()">🏠 Back to Main Menu</button>
+                <button class="btn btn-primary" onclick="retakeExam()">🔁 Retake Exam</button>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer-bottom">
+        Developed by Mohamed Salah
+    </footer>
+
+    <script>
+        // --- PHASE A DATA INJECTION ---
+        const examData = {
+          "Vocabulary": {
+            "questions": [
+              {
+                "question": "My ________ is David, but my full name is David Michael Jones.",
+                "choices": ["A. nickname", "B. first name", "C. maiden name", "D. pseudonym"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 الاسم الأول هو ما نستخدمه لمناداة الشخص.",
+                "keywords": ["first name", "full name", "David", "name"]
+              },
+              {
+                "question": "Before she got married, her last name was Smith. Smith is her ________.",
+                "choices": ["A. married name", "B. full name", "C. initials", "D. maiden name"],
+                "correct_answer": "D",
+                "difficulty": "Medium",
+                "explanation": "💡 اسم العائلة قبل الزواج يسمى اسم البكر (maiden name).",
+                "keywords": ["maiden name", "married", "last name", "Smith"]
+              },
+              {
+                "question": "The writer Samuel Clemens used the ________ Mark Twain.",
+                "choices": ["A. pseudonym", "B. nickname", "C. first name", "D. customs"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 الاسم المستعار الذي يستخدمه الكتاب يسمى pseudonym.",
+                "keywords": ["pseudonym", "writer", "Mark Twain", "name"]
+              },
+              {
+                "question": "I was ________ my grandfather; we have the same first name.",
+                "choices": ["A. named after", "B. connected to", "C. inspired by", "D. shortened from"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 التعبير 'named after' يعني سُمي تيمنًا بشخص آخر.",
+                "keywords": ["named after", "grandfather", "name", "same"]
+              },
+              {
+                "question": "In Japan, bowing is a common ________ when you meet someone.",
+                "choices": ["A. profession", "B. custom", "C. device", "D. flavor"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 العادات والتقاليد هي customs.",
+                "keywords": ["custom", "Japan", "bowing", "tradition"]
+              },
+              {
+                "question": "Eating vegetables and fruit is very ________ for your body.",
+                "choices": ["A. dirty", "B. noisy", "C. healthy", "D. expensive"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 الأكل الصحي مفيد للجسم (healthy).",
+                "keywords": ["healthy", "vegetables", "fruit", "body"]
+              },
+              {
+                "question": "The view from the mountain was ________; we could see for miles.",
+                "choices": ["A. impressive", "B. messy", "C. stressful", "D. affordable"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 المناظر التي تأخذ بالألباب تسمى impressive.",
+                "keywords": ["impressive", "view", "mountain", "miles"]
+              },
+              {
+                "question": "The library is a ________ place to study; it is very quiet.",
+                "choices": ["A. noisy", "B. peaceful", "C. stressful", "D. luxurious"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 المكان الهادئ والمناسب للدراسة هو peaceful.",
+                "keywords": ["peaceful", "library", "quiet", "study"]
+              },
+              {
+                "question": "Their new business is very ________; they are making a lot of money.",
+                "choices": ["A. profitable", "B. restful", "C. dirty", "D. colorful"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 العمل الذي يحقق أرباحًا يسمى profitable.",
+                "keywords": ["profitable", "business", "money", "making"]
+              },
+              {
+                "question": "A hot bath is ________ after a long, hard day.",
+                "choices": ["A. stressful", "B. restful", "C. expensive", "D. messy"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 الحمام الساخن يمنح راحة (restful).",
+                "keywords": ["restful", "bath", "day", "relaxing"]
+              },
+              {
+                "question": "If we don't have sugar, we can ________ it with honey in this recipe.",
+                "choices": ["A. substitute", "B. transform", "C. rescue", "D. recommend"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 استبدال شيء بشيء آخر يعني substitute.",
+                "keywords": ["substitute", "sugar", "honey", "recipe"]
+              },
+              {
+                "question": "The new paint will ________ the old, boring room into a beautiful one.",
+                "choices": ["A. substitute", "B. transform", "C. rescue", "D. differentiate"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 التغيير الكامل للشكل يسمى transform.",
+                "keywords": ["transform", "paint", "room", "beautiful"]
+              },
+              {
+                "question": "The wedding was a happy ________ for the whole family.",
+                "choices": ["A. profit", "B. event", "C. scene", "D. pleasure"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 الحدث الهام مثل الزفاف يسمى event.",
+                "keywords": ["event", "wedding", "family", "happy"]
+              },
+              {
+                "question": "There was a funny ________ in the movie where the dog chased the cat.",
+                "choices": ["A. celebration", "B. scene", "C. leadership", "D. stock"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 الجزء من الفيلم يسمى scene.",
+                "keywords": ["scene", "movie", "funny", "dog"]
+              },
+              {
+                "question": "The party was a ________ for their parents' 50th wedding anniversary.",
+                "choices": ["A. celebration", "B. profit", "C. rescue", "D. store"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 الاحتفال بالمناسبات يسمى celebration.",
+                "keywords": ["celebration", "party", "anniversary", "parents"]
+              },
+              {
+                "question": "A ________ sells flowers.",
+                "choices": ["A. florist", "B. garden centre", "C. greengrocer's", "D. hairdresser's"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 بائع الزهور هو florist.",
+                "keywords": ["florist", "sells", "flowers", "shop"]
+              },
+              {
+                "question": "You can buy plants, trees, and gardening tools at a ________.",
+                "choices": ["A. florist", "B. garden centre", "C. greengrocer's", "D. hairdresser's"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 المكان الذي يبيع النباتات وأدوات البستنة هو garden centre.",
+                "keywords": ["garden centre", "plants", "trees", "tools"]
+              },
+              {
+                "question": "You buy fresh fruit and vegetables at the ________.",
+                "choices": ["A. florist", "B. garden centre", "C. greengrocer's", "D. hairdresser's"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 بائع الفواكه والخضروات هو greengrocer.",
+                "keywords": ["greengrocer's", "fruit", "vegetables", "fresh"]
+              },
+              {
+                "question": "A ________ cuts and styles hair for men and women.",
+                "choices": ["A. florist", "B. garden centre", "C. greengrocer's", "D. hairdresser's"],
+                "correct_answer": "D",
+                "difficulty": "Easy",
+                "explanation": "💡 الكوافير أو صالون الحلاقة هو hairdresser's.",
+                "keywords": ["hairdresser's", "cuts", "hair", "styles"]
+              },
+              {
+                "question": "You buy rings and necklaces at the ________.",
+                "choices": ["A. jeweller's", "B. launderette", "C. market stall", "D. news agent"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 محل المجوهرات هو jeweller's.",
+                "keywords": ["jeweller's", "rings", "necklaces", "buy"]
+              },
+              {
+                "question": "The children in the class are very ________; they always listen to the teacher.",
+                "choices": ["A. well-behaved", "B. messy", "C. thoughtful", "D. sensitive"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 الأطفال المهذبين الذين يطيعون يسمون well-behaved.",
+                "keywords": ["well-behaved", "children", "listen", "teacher"]
+              },
+              {
+                "question": "He is very ________ and believes he can win the competition.",
+                "choices": ["A. shy", "B. quiet", "C. confident", "D. nervous"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 الشخص الواثق من نفسه يسمى confident.",
+                "keywords": ["confident", "win", "competition", "believe"]
+              },
+              {
+                "question": "His room is always ________, with clothes on the floor and dishes on the desk.",
+                "choices": ["A. well-behaved", "B. messy", "C. thoughtful", "D. sensitive"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 الغرفة غير المرتبة تسمى messy.",
+                "keywords": ["messy", "room", "dirty", "clothes"]
+              },
+              {
+                "question": "It was ________ of you to help me with my bags. Thank you.",
+                "choices": ["A. messy", "B. thoughtful", "C. confident", "D. forgetful"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 الشخص اللطيف الذي يفكر في الآخرين هو thoughtful.",
+                "keywords": ["thoughtful", "help", "bags", "kind"]
+              },
+              {
+                "question": "Don't shout; she is very ________ and might cry.",
+                "choices": ["A. well-behaved", "B. messy", "C. thoughtful", "D. sensitive"],
+                "correct_answer": "D",
+                "difficulty": "Medium",
+                "explanation": "💡 الشخص الحساس الذي يتأثر بسرعة هو sensitive.",
+                "keywords": ["sensitive", "shout", "cry", "feelings"]
+              },
+              {
+                "question": "The Wi-Fi is not working; we are not ________ to the internet.",
+                "choices": ["A. reversed", "B. connected", "C. shortened", "D. reliable"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 الاتصال بالشبكة هو connected.",
+                "keywords": ["connected", "Wi-Fi", "internet", "working"]
+              },
+              {
+                "question": "'TV' is a ________ form of the word 'television'.",
+                "choices": ["A. reversed", "B. connected", "C. shortened", "D. organic"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 TV هو مصطلح مختصر لـ television.",
+                "keywords": ["shortened", "TV", "television", "form"]
+              },
+              {
+                "question": "My mother is a big ________ on my life; she teaches me many things.",
+                "choices": ["A. device", "B. profession", "C. influence", "D. flavor"],
+                "correct_answer": "C",
+                "difficulty": "Medium",
+                "explanation": "💡 التأثير الذي يتركه الشخص عليك هو influence.",
+                "keywords": ["influence", "mother", "life", "teaches"]
+              },
+              {
+                "question": "His ________ is a doctor, so he works in a hospital.",
+                "choices": ["A. device", "B. profession", "C. flavor", "D. brain power"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 المهنة أو الوظيفة تسمى profession.",
+                "keywords": ["profession", "doctor", "hospital", "work"]
+              },
+              {
+                "question": "A smartphone is an electronic ________ that we use every day.",
+                "choices": ["A. profession", "B. device", "C. recyclable", "D. impulse"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 الهاتف الذكي جهاز إلكتروني (device).",
+                "keywords": ["device", "smartphone", "electronic", "use"]
+              },
+              {
+                "question": "Their new apartment is very ________; it has three big bedrooms.",
+                "choices": ["A. noisy", "B. spacious", "C. dirty", "D. suitable"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 المكان الواسع يسمى spacious.",
+                "keywords": ["spacious", "apartment", "big", "bedrooms"]
+              },
+              {
+                "question": "My job is very ________; I have too many things to do every day.",
+                "choices": ["A. peaceful", "B. restful", "C. stressful", "D. healthy"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 العمل المسبب للضغط النفسي هو stressful.",
+                "keywords": ["stressful", "job", "too many", "pressure"]
+              },
+              {
+                "question": "These shoes are not ________ for running; they are for the beach.",
+                "choices": ["A. profitable", "B. suitable", "C. impressive", "D. desirable"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 غير مناسب لـ (not suitable for).",
+                "keywords": ["suitable", "shoes", "running", "beach"]
+              },
+              {
+                "question": "We went on a ________ to Paris for the weekend.",
+                "choices": ["A. device", "B. city break", "C. profession", "D. custom"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 الرحلة القصيرة للمدينة تسمى city break.",
+                "keywords": ["city break", "Paris", "trip", "weekend"]
+              },
+              {
+                "question": "When you travel to another country, you might need a plug ________ for your laptop.",
+                "choices": ["A. battery", "B. adaptor", "C. hairdryer", "D. razor"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 محول القابس (الكهرباء) يسمى adaptor.",
+                "keywords": ["adaptor", "plug", "travel", "laptop"]
+              },
+              {
+                "question": "The company made a large ________ from selling its new product.",
+                "choices": ["A. profit", "B. leadership", "C. customer", "D. stock"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 الربح المادي هو profit.",
+                "keywords": ["profit", "company", "selling", "money"]
+              },
+              {
+                "question": "Good ________ is important for a successful team.",
+                "choices": ["A. profit", "B. leadership", "C. customer", "D. pleasure"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 القيادة الجيدة مهمة للنجاح (leadership).",
+                "keywords": ["leadership", "team", "successful", "manage"]
+              },
+              {
+                "question": "My dog is very ________ and follows me everywhere.",
+                "choices": ["A. knowledgeable", "B. optimistic", "C. loyal", "D. physical"],
+                "correct_answer": "C",
+                "difficulty": "Medium",
+                "explanation": "💡 الكلب الوفاء الذي لا يغادرك هو loyal.",
+                "keywords": ["loyal", "dog", "follows", "faithful"]
+              },
+              {
+                "question": "A ________ is a person who buys things from a shop.",
+                "choices": ["A. customer", "B. author", "C. baker", "D. barber"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 المشتري أو الزبون هو customer.",
+                "keywords": ["customer", "buys", "shop", "person"]
+              },
+              {
+                "question": "The firefighter helped to ________ the cat from the tree.",
+                "choices": ["A. rescue", "B. differentiate", "C. recommend", "D. cut costs"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 إنقاذ شخص أو حيوان من الخطر يسمى rescue.",
+                "keywords": ["rescue", "cat", "firefighter", "save"]
+              },
+              {
+                "question": "You can wash your clothes in a ________ if you don't have a machine at home.",
+                "choices": ["A. jeweller's", "B. launderette", "C. market stall", "D. news agent"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 مغسلة الملابس العامة هي launderette.",
+                "keywords": ["launderette", "wash", "clothes", "machine"]
+              },
+              {
+                "question": "In the town square, an old woman sells fruit from a ________.",
+                "choices": ["A. jeweller's", "B. launderette", "C. market stall", "D. news agent"],
+                "correct_answer": "C",
+                "difficulty": "Medium",
+                "explanation": "💡 الكشك الصغير في السوق يسمى market stall.",
+                "keywords": ["market stall", "sells", "fruit", "square"]
+              },
+              {
+                "question": "You can buy newspapers and magazines at the ________.",
+                "choices": ["A. jeweller's", "B. launderette", "C. market stall", "D. news agent"],
+                "correct_answer": "D",
+                "difficulty": "Easy",
+                "explanation": "💡 بائع الصحف هو news agent.",
+                "keywords": ["news agent", "newspapers", "magazines", "buy"]
+              },
+              {
+                "question": "An ________ sells wine, beer, and other alcoholic drinks.",
+                "choices": ["A. off licence", "B. stationer's", "C. travel agent", "D. estate agent"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 محل بيع المشروبات الكحولية هو off licence.",
+                "keywords": ["off licence", "wine", "beer", "drinks"]
+              },
+              {
+                "question": "You can buy pens, paper, and envelopes at the ________.",
+                "choices": ["A. off licence", "B. stationer's", "C. travel agent", "D. estate agent"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 مكتبة اللوازم المدرسية والمكتبية هي stationer's.",
+                "keywords": ["stationer's", "pens", "paper", "envelopes"]
+              },
+              {
+                "question": "In the photo, the mountains are ________, behind the lake.",
+                "choices": ["A. in the background", "B. in the foreground", "C. opposite", "D. close up"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 الخلفية في الصورة تسمى background.",
+                "keywords": ["background", "photo", "mountains", "behind"]
+              },
+              {
+                "question": "The big red flower is ________ of the picture.",
+                "choices": ["A. in the background", "B. in the foreground", "C. opposite", "D. out of focus"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 مقدمة الصورة أو الجزء الأمامي يسمى foreground.",
+                "keywords": ["foreground", "flower", "picture", "front"]
+              },
+              {
+                "question": "The bank is ________ the post office, across the street.",
+                "choices": ["A. in the background", "B. in the foreground", "C. opposite", "D. close up"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 يعني مقابل (opposite).",
+                "keywords": ["opposite", "bank", "post office", "across"]
+              },
+              {
+                "question": "The photographer took a ________ picture of the bee on the flower.",
+                "choices": ["A. landscape", "B. close up", "C. zoom in", "D. portrait"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 اللقطة القريبة جدًا تسمى close up.",
+                "keywords": ["close up", "picture", "bee", "flower"]
+              },
+              {
+                "question": "A ________ photo shows a wide view of the countryside.",
+                "choices": ["A. landscape", "B. close up", "C. zoom in", "D. portrait"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 صورة المناظر الطبيعية تسمى landscape.",
+                "keywords": ["landscape", "photo", "view", "countryside"]
+              },
+              {
+                "question": "The beautiful sunset can ________ an artist to paint.",
+                "choices": ["A. recycle", "B. connect", "C. inspire", "D. shorten"],
+                "correct_answer": "C",
+                "difficulty": "Medium",
+                "explanation": "💡 الإلهام أو التحفيز على الإبداع هو inspire.",
+                "keywords": ["inspire", "sunset", "artist", "paint"]
+              },
+              {
+                "question": "We put fruit and vegetable skins in the ________ waste bin.",
+                "choices": ["A. recyclable", "B. organic", "C. powerful", "D. profitable"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 النفايات العضوية (organic) هي بقايا الطعام.",
+                "keywords": ["organic", "waste", "fruit", "vegetable"]
+              },
+              {
+                "question": "Paper and plastic bottles are ________ materials.",
+                "choices": ["A. organic", "B. recyclable", "C. reliable", "D. compassionate"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 المواد القابلة لإعادة التدوير هي recyclable.",
+                "keywords": ["recyclable", "paper", "plastic", "bottles"]
+              },
+              {
+                "question": "I love the ________ of chocolate ice cream.",
+                "choices": ["A. device", "B. profession", "C. flavor", "D. compassion"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 النكهة أو الطعم تسمى flavor.",
+                "keywords": ["flavor", "chocolate", "ice cream", "taste"]
+              },
+              {
+                "question": "Doing puzzles is good for your ________; it makes you think.",
+                "choices": ["A. brain power", "B. affection", "C. impulse", "D. envy"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 قوة الدماغ أو القدرة على التفكير هي brain power.",
+                "keywords": ["brain power", "puzzles", "think", "mind"]
+              },
+              {
+                "question": "My phone is dead. I need to find my ________.",
+                "choices": ["A. toothbrush", "B. phone charger", "C. sunscreen", "D. washbag"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 الشاحن الخاص بالهاتف هو phone charger.",
+                "keywords": ["phone charger", "phone", "dead", "battery"]
+              },
+              {
+                "question": "I listen to music on the bus using my ________.",
+                "choices": ["A. earphones", "B. travel iron", "C. nail scissors", "D. insect repellent"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 سماعات الأذن تسمى earphones.",
+                "keywords": ["earphones", "music", "bus", "listen"]
+              },
+              {
+                "question": "You use a ________ to dry your hair after a shower.",
+                "choices": ["A. comb", "B. razor", "C. hairdryer", "D. toothbrush"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 مجفف الشعر هو hairdryer.",
+                "keywords": ["hairdryer", "dry", "hair", "shower"]
+              },
+              {
+                "question": "You need ________ to protect your skin from the sun at the beach.",
+                "choices": ["A. deodorant", "B. insect repellent", "C. sunscreen", "D. make up"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 واقي الشمس ضروري للحماية من الحروق (sunscreen).",
+                "keywords": ["sunscreen", "skin", "sun", "beach"]
+              },
+              {
+                "question": "A ________ keeps mosquitoes away.",
+                "choices": ["A. insect repellent", "B. toothpaste", "C. washbag", "D. brush"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 طارد الحشرات يستخدم لإبعاد البعوض (insect repellent).",
+                "keywords": ["insect repellent", "mosquitoes", "keep away", "bugs"]
+              },
+              {
+                "question": "You can buy coffee in many cities because there is a big ________.",
+                "choices": ["A. high street", "B. shop chain", "C. physical shop", "D. sales go up"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 الشارع الرئيسي المليء بالمحلات يسمى high street.",
+                "keywords": ["high street", "coffee", "cities", "shops"]
+              },
+              {
+                "question": "The company had to ________ to avoid losing money.",
+                "choices": ["A. sales go up", "B. cut costs", "C. shop chain", "D. look around"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 خفض التكاليف يعني cut costs.",
+                "keywords": ["cut costs", "company", "money", "losing"]
+              },
+              {
+                "question": "I prefer to buy things in a ________ where I can touch the products.",
+                "choices": ["A. physical shop", "B. sales go up", "C. shop chain", "D. stock"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 المتجر الحقيقي الذي تزوره هو physical shop.",
+                "keywords": ["physical shop", "touch", "products", "buy"]
+              },
+              {
+                "question": "When a product is popular, the ________.",
+                "choices": ["A. sales go up", "B. cut costs", "C. close down", "D. look around"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 شعبية المنتج تجعل المبيعات ترتفع (sales go up).",
+                "keywords": ["sales go up", "popular", "product", "increase"]
+              },
+              {
+                "question": "The shop has a lot of ________, so you can choose from many different items.",
+                "choices": ["A. profit", "B. stock", "C. customer", "D. leadership"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 البضائع المتوفرة في المتجر تسمى stock.",
+                "keywords": ["stock", "shop", "items", "choose"]
+              },
+              {
+                "question": "A ________ helps you to book flights and hotels.",
+                "choices": ["A. off licence", "B. stationer's", "C. travel agent", "D. estate agent"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 وكيل السفر يساعدك في حجز الرحلات (travel agent).",
+                "keywords": ["travel agent", "book", "flights", "hotels"]
+              },
+              {
+                "question": "A ________ is a child who is just learning to walk.",
+                "choices": ["A. toddler", "B. pre-teen", "C. teenager", "D. retired"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 الطفل الذي بدأ للتو في المشي هو toddler.",
+                "keywords": ["toddler", "child", "walk", "learning"]
+              },
+              {
+                "question": "A 10-year-old child is a ________.",
+                "choices": ["A. toddler", "B. pre-teen", "C. teenager", "D. retired"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 الطفل الذي لم يصل للمراهقة بعد هو pre-teen.",
+                "keywords": ["pre-teen", "10-year-old", "child", "age"]
+              },
+              {
+                "question": "A 15-year-old person is a ________.",
+                "choices": ["A. toddler", "B. pre-teen", "C. teenager", "D. retired"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 عمر 15 سنة هو عمر المراهقة (teenager).",
+                "keywords": ["teenager", "15-year-old", "adolescent"]
+              },
+              {
+                "question": "My grandfather is 75 and doesn't work anymore. He is ________.",
+                "choices": ["A. toddler", "B. pre-teen", "C. teenager", "D. retired"],
+                "correct_answer": "D",
+                "difficulty": "Easy",
+                "explanation": "💡 الشخص الذي تقاعد عن العمل هو retired.",
+                "keywords": ["retired", "grandfather", "work", "pension"]
+              },
+              {
+                "question": "To see something better, you can ________ with the camera.",
+                "choices": ["A. landscape", "B. close up", "C. zoom in", "D. portrait"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 تقريب الصورة لرؤية التفاصيل هو zoom in.",
+                "keywords": ["zoom in", "camera", "see", "better"]
+              },
+              {
+                "question": "The picture is blurry; the camera was ________.",
+                "choices": ["A. out of focus", "B. overexposed", "C. portrait", "D. close up"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 الصورة غير الواضحة تكون out of focus.",
+                "keywords": ["out of focus", "blurry", "camera", "picture"]
+              },
+              {
+                "question": "A ________ photo is a picture of a person's face and shoulders.",
+                "choices": ["A. out of focus", "B. overexposed", "C. portrait", "D. landscape"],
+                "correct_answer": "C",
+                "difficulty": "Medium",
+                "explanation": "💡 الصورة التي تظهر الوجه والكتفين هي portrait.",
+                "keywords": ["portrait", "photo", "face", "shoulders"]
+              },
+              {
+                "question": "The photo is too white and bright; it is ________.",
+                "choices": ["A. out of focus", "B. overexposed", "C. portrait", "D. landscape"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 الصورة شديدة البياض بسبب كثافة الضوء هي overexposed.",
+                "keywords": ["overexposed", "photo", "white", "bright"]
+              },
+              {
+                "question": "Modern cameras have very good ________.",
+                "choices": ["A. lenses", "B. selfies", "C. angles", "D. moods"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 العدسات (lenses) هي جزء مهم في الكاميرا.",
+                "keywords": ["lenses", "cameras", "modern", "focus"]
+              },
+              {
+                "question": "She shows a lot of ________ for lost animals and always tries to help them.",
+                "choices": ["A. envy", "B. compassion", "C. impulse", "D. glamour"],
+                "correct_answer": "B",
+                "difficulty": "Hard",
+                "explanation": "💡 الشفقة والرحمة بالحيوانات هي compassion.",
+                "keywords": ["compassion", "lost animals", "help", "kindness"]
+              },
+              {
+                "question": "A good friend is ________ and thinks about your feelings.",
+                "choices": ["A. envious", "B. considerate", "C. possessive", "D. rebellious"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 الشخص الذي يراعي مشاعرك هو considerate.",
+                "keywords": ["considerate", "friend", "feelings", "thoughtful"]
+              },
+              {
+                "question": "An artist must be ________ to make new and interesting paintings.",
+                "choices": ["A. reliable", "B. creative", "C. assertive", "D. rebellious"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 الفنان يحتاج إلى الإبداع (creative).",
+                "keywords": ["creative", "artist", "paintings", "new"]
+              },
+              {
+                "question": "I felt ________ when my friend got a new bike and I didn't.",
+                "choices": ["A. compassionate", "B. envious", "C. attractive", "D. helpful"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 شعور الحسد والغيرة هو envy.",
+                "keywords": ["envious", "friend", "bike", "jealousy"]
+              },
+              {
+                "question": "The movie star was very ________, with beautiful clothes and jewelry.",
+                "choices": ["A. glamorous", "B. reliable", "C. possessive", "D. rebellious"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 الشخص الجذاب والمبهر يوصف بأنه glamorous.",
+                "keywords": ["glamorous", "movie star", "jewelry", "beautiful"]
+              },
+              {
+                "question": "He had a sudden ________ to buy the candy, so he did.",
+                "choices": ["A. affection", "B. compassion", "C. impulse", "D. brain power"],
+                "correct_answer": "C",
+                "difficulty": "Medium",
+                "explanation": "💡 الرغبة المفاجئة وغير المخطط لها هي impulse.",
+                "keywords": ["impulse", "buy", "candy", "sudden"]
+              },
+              {
+                "question": "My old car is very ________; it always starts in the morning.",
+                "choices": ["A. rebellious", "B. reliable", "C. possessive", "D. assertive"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 الشيء الذي يعمل جيدًا ويمكن الاعتماد عليه هو reliable.",
+                "keywords": ["reliable", "car", "starts", "trustworthy"]
+              },
+              {
+                "question": "The teacher waited for a ________ from the students after she asked the question.",
+                "choices": ["A. response", "B. thought", "C. impulse", "D. affection"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 الرد أو الإجابة من الطلاب هي response.",
+                "keywords": ["response", "teacher", "students", "answer"]
+              },
+              {
+                "question": "The new car wasn't expensive; it was quite ________.",
+                "choices": ["A. stressful", "B. messy", "C. affordable", "D. luxurious"],
+                "correct_answer": "C",
+                "difficulty": "Medium",
+                "explanation": "💡 السعر المعقول والميسور هو affordable.",
+                "keywords": ["affordable", "expensive", "car", "price"]
+              },
+              {
+                "question": "The garden was full of ________ flowers in red, blue, and yellow.",
+                "choices": ["A. comfortable", "B. colorful", "C. profitable", "D. healthy"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 الزهور الملونة تسمى colorful.",
+                "keywords": ["colorful", "flowers", "garden", "red"]
+              },
+              {
+                "question": "I cut my nails with ________.",
+                "choices": ["A. nail scissors", "B. a razor", "C. a comb", "D. flip flops"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 مقص الأظافر هو nail scissors.",
+                "keywords": ["nail scissors", "cut", "nails", "tool"]
+              },
+              {
+                "question": "I keep my soap and shampoo in a ________.",
+                "choices": ["A. bathrobe", "B. towel", "C. washbag", "D. first aid kit"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 حقيبة مستلزمات النظافة الشخصية للسفر هي washbag.",
+                "keywords": ["washbag", "soap", "shampoo", "keep"]
+              },
+              {
+                "question": "At the hotel, I wore a ________ after my bath.",
+                "choices": ["A. raincoat", "B. bathrobe", "C. swimsuit", "D. slippers"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 رداء الاستحمام الفضفاض هو bathrobe.",
+                "keywords": ["bathrobe", "hotel", "bath", "wear"]
+              },
+              {
+                "question": "People wear ________ on their feet at the beach or in the shower.",
+                "choices": ["A. slippers", "B. flip flops", "C. underwear", "D. swimming trunks"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 الشحاط المطاطي (الصنادل) يسمى flip flops.",
+                "keywords": ["flip flops", "feet", "beach", "shower"]
+              },
+              {
+                "question": "Don't forget to ________ your passport and tickets in your bag.",
+                "choices": ["A. replace", "B. pack", "C. rescue", "D. try on"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 وضع الأغراض في الحقيبة للسفر هو pack.",
+                "keywords": ["pack", "passport", "tickets", "bag"]
+              },
+              {
+                "question": "My ________ for my holiday is only 10 kilograms.",
+                "choices": ["A. guidebook", "B. destination", "C. hand luggage", "D. souvenir"],
+                "correct_answer": "C",
+                "difficulty": "Medium",
+                "explanation": "💡 الأمتعة اليدوية التي يحملها المسافر هي hand luggage.",
+                "keywords": ["hand luggage", "holiday", "kilograms", "bag"]
+              },
+              {
+                "question": "He is very ________ and loves to climb mountains and explore jungles.",
+                "choices": ["A. sociable", "B. adventurous", "C. reliable", "D. forgetful"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 الشخص الذي يحب المغامرات هو adventurous.",
+                "keywords": ["adventurous", "climb mountains", "explore", "jungles"]
+              },
+              {
+                "question": "My sister is very ________ and has many friends.",
+                "choices": ["A. adventurous", "B. sociable", "C. moody", "D. naughty"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 الشخص الاجتماعي الذي يحب الناس هو sociable.",
+                "keywords": ["sociable", "sister", "friends", "outgoing"]
+              },
+              {
+                "question": "We visited many museums and old castles; we enjoyed the ________.",
+                "choices": ["A. souvenirs", "B. cultural attractions", "C. destination", "D. first aid kit"],
+                "correct_answer": "B",
+                "difficulty": "Hard",
+                "explanation": "💡 المعالم الثقافية مثل المتاحف هي cultural attractions.",
+                "keywords": ["cultural attractions", "museums", "castles", "visit"]
+              },
+              {
+                "question": "I bought a small Eiffel Tower as a ________ from Paris.",
+                "choices": ["A. towel", "B. guidebook", "C. souvenir", "D. adaptor"],
+                "correct_answer": "C",
+                "difficulty": "Medium",
+                "explanation": "💡 التذكار الذي نشتريه من الأماكن السياحية هو souvenir.",
+                "keywords": ["souvenir", "Eiffel Tower", "Paris", "gift"]
+              },
+              {
+                "question": "The sales assistant was very ________ and knew all about the computers.",
+                "choices": ["A. loyal", "B. knowledgeable", "C. optimistic", "D. rebellious"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 الشخص الذي يمتلك علمًا ومعرفة هو knowledgeable.",
+                "keywords": ["knowledgeable", "sales assistant", "computers", "know"]
+              },
+              {
+                "question": "It is important to ________ between 'your' and 'you're' in writing.",
+                "choices": ["A. rescue", "B. recommend", "C. differentiate", "D. cut costs"],
+                "correct_answer": "C",
+                "difficulty": "Hard",
+                "explanation": "💡 التمييز بين شيئين يعني differentiate.",
+                "keywords": ["differentiate", "writing", "your", "you're"]
+              },
+              {
+                "question": "I am ________ that we will have a nice day for the picnic.",
+                "choices": ["A. loyal", "B. knowledgeable", "C. optimistic", "D. reliable"],
+                "correct_answer": "C",
+                "difficulty": "Medium",
+                "explanation": "💡 التفاؤل وتوقع الأفضل هو optimism.",
+                "keywords": ["optimistic", "nice day", "picnic", "hopeful"]
+              },
+              {
+                "question": "I get a lot of ________ from reading a good book.",
+                "choices": ["A. profit", "B. pleasure", "C. event", "D. scene"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 المتعة والاستمتاع هي pleasure.",
+                "keywords": ["pleasure", "reading", "book", "enjoyment"]
+              },
+              {
+                "question": "The main street in a town where many shops are located is called the ________.",
+                "choices": ["A. shop chain", "B. physical shop", "C. high street", "D. stock"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 الشارع الرئيسي التجاري يسمى high street.",
+                "keywords": ["high street", "main street", "shops", "town"]
+              },
+              {
+                "question": "Can you ________ a good restaurant in this area?",
+                "choices": ["A. rescue", "B. recommend", "C. substitute", "D. transform"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 تقديم نصيحة بمكان جيد يعني recommend.",
+                "keywords": ["recommend", "restaurant", "good", "suggest"]
+              },
+              {
+                "question": "J.K. Rowling is the ________ of the Harry Potter books.",
+                "choices": ["A. author", "B. baker", "C. barber", "D. butcher"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 كاتب الكتب هو author.",
+                "keywords": ["author", "J.K. Rowling", "books", "writer"]
+              },
+              {
+                "question": "You buy bread and cakes at the ________.",
+                "choices": ["A. barber's", "B. baker's", "C. butcher's", "D. chemist's"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 المخبز هو baker's.",
+                "keywords": ["baker's", "bread", "cakes", "buy"]
+              },
+              {
+                "question": "A ________ cuts men's hair.",
+                "choices": ["A. baker's", "B. barber's", "C. butcher's", "D. florist"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 الحلاق الرجالي هو barber.",
+                "keywords": ["barber's", "cuts", "men's hair", "shop"]
+              },
+              {
+                "question": "You buy meat at the ________.",
+                "choices": ["A. baker's", "B. barber's", "C. butcher's", "D. jeweller's"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 الجزارة هي butcher's.",
+                "keywords": ["butcher's", "meat", "buy", "shop"]
+              },
+              {
+                "question": "I'm very ________; I can never remember where I put my keys.",
+                "choices": ["A. forgetful", "B. moody", "C. naughty", "D. nervous"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 كثير النسيان هو forgetful.",
+                "keywords": ["forgetful", "remember", "keys", "memory"]
+              },
+              {
+                "question": "My brother is ________; he is happy one minute and angry the next.",
+                "choices": ["A. forgetful", "B. moody", "C. naughty", "D. nervous"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 الشخص الذي يتغير مزاجه بسرعة هو moody.",
+                "keywords": ["moody", "happy", "angry", "mood"]
+              },
+              {
+                "question": "The ________ child drew on the walls with a pen.",
+                "choices": ["A. forgetful", "B. moody", "C. naughty", "D. nervous"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 الطفل سيئ السلوك والمزعج يسمى naughty.",
+                "keywords": ["naughty", "child", "walls", "behavior"]
+              },
+              {
+                "question": "When the child couldn't get a candy, he threw a ________ on the floor.",
+                "choices": ["A. mortgage", "B. tantrum", "C. pension", "D. adulthood"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 نوبة الغضب التي ي thrownها الطفل هي tantrum.",
+                "keywords": ["tantrum", "child", "candy", "angry"]
+              },
+              {
+                "question": "When you are a ________, you are no longer a child.",
+                "choices": ["A. toddler", "B. grown-up", "C. pre-teen", "D. teenager"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 الشخص البالغ (الراشد) هو grown-up.",
+                "keywords": ["grown-up", "child", "adult", "age"]
+              },
+              {
+                "question": "An ________ is a person who is 18 years or older.",
+                "choices": ["A. toddler", "B. adult", "C. pre-teen", "D. teenager"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 البالغ قانونيًا هو adult.",
+                "keywords": ["adult", "18 years", "older", "person"]
+              },
+              {
+                "question": "The time of life when you are an adult is called ________.",
+                "choices": ["A. mortgage", "B. tantrum", "C. adulthood", "D. childhood"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 مرحلة البلوغ والرشد تسمى adulthood.",
+                "keywords": ["adulthood", "adult", "life", "stage"]
+              },
+              {
+                "question": "She is very ________ and lives alone in her own apartment.",
+                "choices": ["A. independent", "B. responsible", "C. nervous", "D. shy"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 الشخص المعتمد على نفسه هو independent.",
+                "keywords": ["independent", "lives alone", "apartment", "self-reliant"]
+              },
+              {
+                "question": "A ________ person makes good decisions and can be trusted.",
+                "choices": ["A. independent", "B. responsible", "C. nervous", "D. shy"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 الشخص المسؤول والموثوق هو responsible.",
+                "keywords": ["responsible", "decisions", "trusted", "reliable"]
+              },
+              {
+                "question": "Many people get a ________ from the government when they stop working.",
+                "choices": ["A. mortgage", "B. tantrum", "C. pension", "D. adulthood"],
+                "correct_answer": "C",
+                "difficulty": "Medium",
+                "explanation": "💡 المعاش التقاعدي يسمى pension.",
+                "keywords": ["pension", "government", "stop working", "money"]
+              },
+              {
+                "question": "After I take a photo, I like to ________ it to make the colors brighter.",
+                "choices": ["A. unlock", "B. edit", "C. back up", "D. upload"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 تعديل الصورة وتحسينها هو edit.",
+                "keywords": ["edit", "photo", "colors", "modify"]
+              },
+              {
+                "question": "Many people ________ when they are with their friends.",
+                "choices": ["A. take selfies", "B. go viral", "C. come alive", "D. unlock"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 التقاط الصور الذاتية يسمى take selfies.",
+                "keywords": ["take selfies", "friends", "photos", "pictures"]
+              },
+              {
+                "question": "It is a ________ to swim in that river; the water moves very fast.",
+                "choices": ["A. risk", "B. angle", "C. mood", "D. equipment"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 فعل شيء خطير هو risk.",
+                "keywords": ["risk", "swim", "river", "dangerous"]
+              },
+              {
+                "question": "Are you ________ to work on the weekend for extra money?",
+                "choices": ["A. risk", "B. willing to", "C. come alive", "D. go viral"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 كونك مستعدًا لفعل شيء يعني willing to.",
+                "keywords": ["willing to", "work", "weekend", "ready"]
+              },
+              {
+                "question": "If a video is very popular on the internet, we say it ________.",
+                "choices": ["A. takes a selfie", "B. goes viral", "C. comes alive", "D. unlocks"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 الانتشار السريع والشعبية الكبيرة يسمى goes viral.",
+                "keywords": ["goes viral", "video", "internet", "popular"]
+              },
+              {
+                "question": "I took the picture from a low ________, looking up at the building.",
+                "choices": ["A. risk", "B. angle", "C. mood", "D. equipment"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 الزاوية التي تؤخذ منها الصورة هي angle.",
+                "keywords": ["angle", "picture", "low", "building"]
+              },
+              {
+                "question": "A good camera is essential ________ for a photographer.",
+                "choices": ["A. risk", "B. angle", "C. mood", "D. equipment"],
+                "correct_answer": "D",
+                "difficulty": "Easy",
+                "explanation": "💡 المعدات والأدوات اللازمة للعمل هي equipment.",
+                "keywords": ["equipment", "camera", "photographer", "tools"]
+              },
+              {
+                "question": "The ________ in the restaurant was romantic and calm.",
+                "choices": ["A. atmosphere", "B. creativity", "C. perspective", "D. portrait"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 الأجواء العامة بالمكان تسمى atmosphere.",
+                "keywords": ["atmosphere", "restaurant", "romantic", "calm"]
+              },
+              {
+                "question": "The sad music gave the film a melancholy ________.",
+                "choices": ["A. atmosphere", "B. mood", "C. perspective", "D. equipment"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 الحالة المزاجية للعمل الفني هي mood.",
+                "keywords": ["mood", "sad music", "film", "feeling"]
+              },
+              {
+                "question": "The city ________ at night with all its lights.",
+                "choices": ["A. goes viral", "B. comes alive", "C. unlocks", "D. backs up"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 المدينة \"تستيقظ\" وتزداد حيوية في الليل (comes alive).",
+                "keywords": ["comes alive", "city", "night", "lights"]
+              },
+              {
+                "question": "This old key can ________ the treasure chest.",
+                "choices": ["A. go viral", "B. come alive", "C. unlock", "D. back up"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 فتح القفل أو الصندوق هو unlock.",
+                "keywords": ["unlock", "key", "treasure chest", "open"]
+              },
+              {
+                "question": "Each person's ________ on life is different.",
+                "choices": ["A. mood", "B. perspective", "C. creativity", "D. atmosphere"],
+                "correct_answer": "B",
+                "difficulty": "Hard",
+                "explanation": "💡 منظور الشخص ونظرته للحياة هي perspective.",
+                "keywords": ["perspective", "life", "viewpoint", "opinion"]
+              },
+              {
+                "question": "Painting is a good way to express your ________.",
+                "choices": ["A. mood", "B. perspective", "C. creativity", "D. atmosphere"],
+                "correct_answer": "C",
+                "difficulty": "Medium",
+                "explanation": "💡 التعبير عن القدرة على الإبداع هو creativity.",
+                "keywords": ["creativity", "painting", "express", "art"]
+              },
+              {
+                "question": "Without care, old photos will ________ and be damaged.",
+                "choices": ["A. store", "B. back up", "C. deteriorate", "D. upload"],
+                "correct_answer": "C",
+                "difficulty": "Hard",
+                "explanation": "💡 التدهور وسوء الحالة مع الزمن هو deteriorate.",
+                "keywords": ["deteriorate", "old photos", "damaged", "time"]
+              },
+              {
+                "question": "It is important to ________ your photos on an external hard drive.",
+                "choices": ["A. cancel", "B. back up", "C. deteriorate", "D. obsolete"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 عمل نسخة احتياطية للبيانات هو back up.",
+                "keywords": ["back up", "photos", "hard drive", "copy"]
+              },
+              {
+                "question": "I feel ________ before I have to take a test.",
+                "choices": ["A. independent", "B. responsible", "C. nervous", "D. shy"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 الشعور بالقلق والتوتر هو nervous.",
+                "keywords": ["nervous", "test", "feel", "anxious"]
+              },
+              {
+                "question": "She is a ________ person who doesn't talk much in big groups.",
+                "choices": ["A. sociable", "B. well-behaved", "C. quiet", "D. confident"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 الشخص الهادئ والذي لا يتحدث كثيرًا هو quiet.",
+                "keywords": ["quiet", "talk", "groups", "silent"]
+              },
+              {
+                "question": "He is very ________ about his work and never makes jokes about it.",
+                "choices": ["A. serious", "B. sociable", "C. messy", "D. thoughtful"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 الشخص الجاد الذي لا يمازح هو serious.",
+                "keywords": ["serious", "work", "jokes", "earnest"]
+              },
+              {
+                "question": "A ________ person doesn't like to meet new people.",
+                "choices": ["A. serious", "B. sociable", "C. shy", "D. confident"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 الشخص الخجول الذي يخاف من لقاء الآخرين هو shy.",
+                "keywords": ["shy", "meet", "people", "afraid"]
+              },
+              {
+                "question": "My friend is very ________ and loves talking to everyone at a party.",
+                "choices": ["A. serious", "B. sociable", "C. shy", "D. quiet"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 الاجتماعي الذي يحب التحدث مع الجميع هو sociable.",
+                "keywords": ["sociable", "friend", "talking", "party"]
+              },
+              {
+                "question": "You can look at new cars in a ________.",
+                "choices": ["A. car showroom", "B. chain store", "C. dry cleaner", "D. estate agent"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 صالة عرض السيارات تسمى car showroom.",
+                "keywords": ["car showroom", "new cars", "look", "buy"]
+              },
+              {
+                "question": "A large company with many shops, like H&M, is a ________.",
+                "choices": ["A. car showroom", "B. chain store", "C. dry cleaner", "D. estate agent"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 سلسلة المتاجر الكبيرة تسمى chain store.",
+                "keywords": ["chain store", "company", "shops", "H&M"]
+              },
+              {
+                "question": "You get medicine at the ________.",
+                "choices": ["A. chemist's", "B. dry cleaner", "C. estate agent", "D. florist"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 الصيدلية هي chemist's.",
+                "keywords": ["chemist's", "medicine", "pharmacy", "get"]
+              },
+              {
+                "question": "You take your dirty suits to the ________.",
+                "choices": ["A. chemist's", "B. dry cleaner", "C. estate agent", "D. florist"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 مغسلة الملابس الجافة هي dry cleaner.",
+                "keywords": ["dry cleaner", "dirty suits", "clean", "laundry"]
+              },
+              {
+                "question": "An ________ helps you to buy or sell a house.",
+                "choices": ["A. chemist's", "B. dry cleaner", "C. estate agent", "D. florist"],
+                "correct_answer": "C",
+                "difficulty": "Medium",
+                "explanation": "💡 وسيط العقارات هو estate agent.",
+                "keywords": ["estate agent", "buy", "sell", "house"]
+              },
+              {
+                "question": "The small shop will ________ next month because it isn't making money.",
+                "choices": ["A. look around", "B. close down", "C. try on", "D. sold out"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 إغلاق المتجر نهائيًا هو close down.",
+                "keywords": ["close down", "shop", "money", "shut"]
+              },
+              {
+                "question": "Before I buy something, I like to ________ the shop to see what they have.",
+                "choices": ["A. look around", "B. close down", "C. try on", "D. sold out"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 التجول والنظر في المحل هو look around.",
+                "keywords": ["look around", "shop", "buy", "browse"]
+              },
+              {
+                "question": "I can't buy tickets for the concert; they are ________.",
+                "choices": ["A. sold out", "B. out of", "C. try on", "D. look around"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 نفدت التذاكر بالكامل (sold out).",
+                "keywords": ["sold out", "tickets", "concert", "buy"]
+              },
+              {
+                "question": "You should ________ the shoes before you buy them to see if they fit.",
+                "choices": ["A. look around", "B. try on", "C. close down", "D. sold out"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 تجربة الملابس أو الأحذية هو try on.",
+                "keywords": ["try on", "shoes", "buy", "fit"]
+              },
+              {
+                "question": "The supermarket is ________ milk; they don't have any more.",
+                "choices": ["A. sold out", "B. out of", "C. try on", "D. look around"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 نفد المخزون من شيء معين (out of).",
+                "keywords": ["out of", "supermarket", "milk", "stock"]
+              },
+              {
+                "question": "After a long walk, I need a ________ chair to sit in.",
+                "choices": ["A. dirty", "B. comfortable", "C. noisy", "D. stressful"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 الكرسي المريح هو comfortable.",
+                "keywords": ["comfortable", "chair", "sit", "relaxing"]
+              },
+              {
+                "question": "That new sports car is very fast and ________. Many people want it.",
+                "choices": ["A. messy", "B. desirable", "C. peaceful", "D. restful"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 الشيء المرغوب فيه والجميل هو desirable.",
+                "keywords": ["desirable", "sports car", "fast", "want"]
+              },
+              {
+                "question": "The kitchen floor is ________. Please clean it.",
+                "choices": ["A. dirty", "B. spacious", "C. healthy", "D. impressive"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 الأرضية المتسخة هي dirty.",
+                "keywords": ["dirty", "kitchen floor", "clean", "messy"]
+              },
+              {
+                "question": "The hotel room was very ________, with a big bed and a beautiful view.",
+                "choices": ["A. messy", "B. stressful", "C. impressive", "D. luxurious"],
+                "correct_answer": "D",
+                "difficulty": "Medium",
+                "explanation": "💡 الغرفة الفاخرة والمريحة هي luxurious.",
+                "keywords": ["luxurious", "hotel room", "big bed", "expensive"]
+              },
+              {
+                "question": "My desk is always ________, with papers and books everywhere.",
+                "choices": ["A. messy", "B. peaceful", "C. profitable", "D. suitable"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 المكتب غير المرتب هو messy.",
+                "keywords": ["messy", "desk", "papers", "untidy"]
+              }
+            ]
+          },
+          "Grammar": {
+            "questions": [
+              {
+                "question": "I can't find my keys. Have you seen ____?",
+                "choices": ["A. them", "B. they", "C. their", "D. theirs"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 نستخدم ضمير المفعول (them) للإشارة إلى المفاتيح.",
+                "keywords": ["object pronoun", "them", "keys", "seen"]
+              },
+              {
+                "question": "That is not your book. It is ____.",
+                "choices": ["A. my", "B. mine", "C. me", "D. I"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 نستخدم ضمير الملكية (mine) لأنه يأتي بعد 'it is'.",
+                "keywords": ["possessive pronoun", "mine", "book", "ownership"]
+              },
+              {
+                "question": "Can you bring a glass of water ____ me, please?",
+                "choices": ["A. to", "B. at", "C. for", "D. on"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 'Bring for me' تعني أحضر لي (النيابة عني أو من أجلي).",
+                "keywords": ["preposition", "for", "bring", "request"]
+              },
+              {
+                "question": "This summer is ____ than last summer.",
+                "choices": ["A. hot", "B. hottest", "C. more hot", "D. hotter"],
+                "correct_answer": "D",
+                "difficulty": "Easy",
+                "explanation": "💡 اسم التفضيل للصفات القصيرة يأخذ (er).",
+                "keywords": ["comparative", "hotter", "summer", "than"]
+              },
+              {
+                "question": "That was the ____ movie I have ever seen.",
+                "choices": ["A. bad", "B. worse", "C. baddest", "D. worst"],
+                "correct_answer": "D",
+                "difficulty": "Medium",
+                "explanation": "💡 نستخدم superbative (est) مع ever، وتحويل bad إلى worst.",
+                "keywords": ["superlative", "worst", "bad", "ever"]
+              },
+              {
+                "question": "This phone is expensive, but that one is ____ less expensive.",
+                "choices": ["A. lot", "B. many", "C. much", "D. very"],
+                "correct_answer": "C",
+                "difficulty": "Medium",
+                "explanation": "💡 نستخدم much لتعديل الصفة المقارنة في النفي.",
+                "keywords": ["comparative", "much", "less expensive", "quantifier"]
+              },
+              {
+                "question": "Listen! The birds ____ in the garden.",
+                "choices": ["A. sing", "B. are singing", "C. sings", "D. sang"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 Listen تدل على فعل يحدث الآن (Present Continuous).",
+                "keywords": ["present continuous", "are singing", "listen", "now"]
+              },
+              {
+                "question": "I usually ____ coffee, but today I am drinking tea.",
+                "choices": ["A. drink", "B. drinking", "C. am drinking", "D. drinks"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 Usually تدل على العادة والمضارع البسيط.",
+                "keywords": ["present simple", "usually", "drink", "habit"]
+              },
+              {
+                "question": "I ____ that is a good idea.",
+                "choices": ["A. think", "B. am thinking", "C. thinking", "D. thought"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 فعل الرأي (think) لا يستخدم غالبًا مع الاستمرار.",
+                "keywords": ["stative verb", "think", "opinion", "idea"]
+              },
+              {
+                "question": "We are meeting ____ at 7:00 PM tonight.",
+                "choices": ["A. Jane's brother", "B. Janes brother", "C. the brother of Jane", "D. Jane brother's"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 الملكية لاسم تقييد: Jane's brother.",
+                "keywords": ["possessive case", "Jane's", "brother", "meeting"]
+              },
+              {
+                "question": "My ____ car is parked in the driveway. (One car shared by parents)",
+                "choices": ["A. parents'", "B. parents", "C. parent's", "D. parents's"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 الملكية لجمع (parents) نضيف apostrophe بعد الـ s (parents').",
+                "keywords": ["possessive plural", "parents'", "car", "shared"]
+              },
+              {
+                "question": "I want to have a room of ____ own.",
+                "choices": ["A. me", "B. my", "C. mine", "D. I"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 التعبير 'my own' يعني خاصتي.",
+                "keywords": ["possessive adjective", "my own", "room", "emphasis"]
+              },
+              {
+                "question": "When I arrived, they ____ dinner.",
+                "choices": ["A. eat", "B. ate", "C. were eating", "D. are eating"],
+                "correct_answer": "C",
+                "difficulty": "Medium",
+                "explanation": "💡 فعل كان مستمر يدل على استمرارية الحدث الماضي.",
+                "keywords": ["past continuous", "were eating", "arrived", "interrupted"]
+              },
+              {
+                "question": "I ____ live in London, but now I live in Paris.",
+                "choices": ["A. use to", "B. use", "C. used", "D. used to"],
+                "correct_answer": "D",
+                "difficulty": "Easy",
+                "explanation": "💡 Used to للتعبير عن عادة في الماضي انتهت.",
+                "keywords": ["used to", "past habit", "live", "London"]
+              },
+              {
+                "question": "She didn't ____ like spicy food, but now she loves it.",
+                "choices": ["A. used to", "B. used", "C. use", "D. use to"],
+                "correct_answer": "D",
+                "difficulty": "Medium",
+                "explanation": "💡 في النفي مع did نستخدم المصدر (use to).",
+                "keywords": ["used to negative", "didn't use to", "spicy food", "past"]
+              },
+              {
+                "question": "The cat jumped ____ the wall and ran away.",
+                "choices": ["A. in", "B. on", "C. over", "D. at"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 القفز من فوق حاجز يستخدم (over).",
+                "keywords": ["preposition", "over", "jumped", "wall"]
+              },
+              {
+                "question": "She is very good ____ learning languages.",
+                "choices": ["A. on", "B. at", "C. in", "D. for"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 نستخدم good at للمهارة.",
+                "keywords": ["adjective preposition", "good at", "learning", "skill"]
+              },
+              {
+                "question": "Look at those black clouds! It ____ rain.",
+                "choices": ["A. is going to", "B. will", "C. shall", "D. goes to"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 التنبؤ بناء على دليل ملموس (السحب) يستخدم going to.",
+                "keywords": ["future prediction", "going to", "rain", "evidence"]
+              },
+              {
+                "question": "I promise I ____ tell anyone your secret.",
+                "choices": ["A. won't", "B. not going to", "C. don't", "D. am not"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 الوعود والقرارات الفورية تستخدم will.",
+                "keywords": ["future", "promise", "won't", "will"]
+              },
+              {
+                "question": "If I ____ the lottery, I would buy a big house.",
+                "choices": ["A. won", "B. win", "C. will win", "D. am winning"],
+                "correct_answer": "A",
+                "difficulty": "Hard",
+                "explanation": "💡 حالة شرطية افتراضية (Type 2) في الماضي: If + Past Simple.",
+                "keywords": ["conditional type 2", "won", "would buy", "lottery"]
+              },
+              {
+                "question": "If it rains tomorrow, we ____ to the park.",
+                "choices": ["A. won't go", "B. didn't go", "C. wouldn't go", "D. don't go"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 الشرطية الأولى (Type 1): If + Present, will + Verb.",
+                "keywords": ["conditional type 1", "rains", "won't go", "future"]
+              },
+              {
+                "question": "Which shoes do you like? The red ____.",
+                "choices": ["A. one", "B. ones", "C. once", "D. on"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 نستخدم ones للجمع بدلاً من تكرار الاسم.",
+                "keywords": ["pronouns", "ones", "shoes", "plural"]
+              },
+              {
+                "question": "This problem is ____ difficult than the first one. It's very easy.",
+                "choices": ["A. the least", "B. least", "C. less", "D. little"],
+                "correct_answer": "C",
+                "difficulty": "Medium",
+                "explanation": "💡 المقارنة بين مشكلتين تستخدم less.",
+                "keywords": ["comparative", "less", "difficult", "easy"]
+              },
+              {
+                "question": "The train ____ at 9:00 AM tomorrow morning.",
+                "choices": ["A. leave", "B. leaving", "C. is leaving", "D. leaves"],
+                "correct_answer": "D",
+                "difficulty": "Medium",
+                "explanation": "💡 جدول المواعيد الرسمي يستخدم Present Simple.",
+                "keywords": ["present simple", "timetable", "train", "schedule"]
+              },
+              {
+                "question": "____ Tom and Ben ____ blue eyes? (Separate traits)",
+                "choices": ["A. Does / has", "B. Do / has", "C. Does / have", "D. Do / have"],
+                "correct_answer": "D",
+                "difficulty": "Medium",
+                "explanation": "💡 السؤال عن اثنين (Tom and Ben) يستخدم Do، وللملكية (have).",
+                "keywords": ["present simple", "Do", "have", "blue eyes"]
+              },
+              {
+                "question": "While I was reading, the lights ____ out.",
+                "choices": ["A. go", "B. going", "C. went", "D. was going"],
+                "correct_answer": "C",
+                "difficulty": "Medium",
+                "explanation": "💡 حدث قصير مقاطع حدثًا مستمرًا في الماضي (Past Simple).",
+                "keywords": ["past simple", "past continuous", "went", "while"]
+              },
+              {
+                "question": "Did you ____ to play football when you were young?",
+                "choices": ["A. used", "B. use", "C. uses", "D. using"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 في صيغة السؤال مع Did نعود بالمصدر (use).",
+                "keywords": ["used to question", "Did you use", "football", "past"]
+              },
+              {
+                "question": "We discussed ____ the problem for hours.",
+                "choices": ["A. (no preposition)", "B. about", "C. on", "D. to"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 الفعل discuss يأخذ المفعول به مباشرة بدون حرف جر.",
+                "keywords": ["verb pattern", "discuss", "no preposition", "problem"]
+              },
+              {
+                "question": "I think it ____ be sunny tomorrow.",
+                "choices": ["A. will", "B. is going to", "C. is being", "D. shall"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 التنبؤات العامة تستخدم will.",
+                "keywords": ["future", "will", "sunny", "prediction"]
+              },
+              {
+                "question": "If I were you, I ____ accept the job offer.",
+                "choices": ["A. would", "B. will", "C. did", "D. can"],
+                "correct_answer": "A",
+                "difficulty": "Hard",
+                "explanation": "💡 النصيحة تستخدم الشرطية الثانية (If I were you, I would).",
+                "keywords": ["conditional type 2", "advice", "would", "accept"]
+              },
+              {
+                "question": "Please give the report ____ the manager.",
+                "choices": ["A. to", "B. for", "C. at", "D. of"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 الفعل give يستقبل المستلم بحرف الجر to.",
+                "keywords": ["preposition", "give", "to", "report"]
+              },
+              {
+                "question": "Is this pen yours or ____?",
+                "choices": ["A. he", "B. his", "C. him", "D. he's"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 المقارنة مع ضمير الملكية yours نستخدم his.",
+                "keywords": ["possessive pronoun", "yours", "his", "pen"]
+              },
+              {
+                "question": "Can you send ____ an email?",
+                "choices": ["A. to her", "B. for her", "C. her", "D. she"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 الفعل send يأخذ مفعولين (send somebody something).",
+                "keywords": ["indirect object", "send", "her", "email"]
+              },
+              {
+                "question": "Your house is ____ than mine.",
+                "choices": ["A. big", "B. more big", "C. biggest", "D. bigger"],
+                "correct_answer": "D",
+                "difficulty": "Easy",
+                "explanation": "💡 المقارنة للصفة القصيرة (big) نضيف er.",
+                "keywords": ["comparative", "bigger", "house", "big"]
+              },
+              {
+                "question": "She is the ____ student in the class.",
+                "choices": ["A. intelligent", "B. more intelligent", "C. most intelligent", "D. most intelligent"],
+                "correct_answer": "D",
+                "difficulty": "Easy",
+                "explanation": "💡 افعل التفضيل للصفة الطويلة (intelligent) نستخدم most.",
+                "keywords": ["superlative", "most intelligent", "class", "best"]
+              },
+              {
+                "question": "I feel ____ better today than I did yesterday.",
+                "choices": ["A. a very", "B. many", "C. a bit", "D. more"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 تعبير 'a bit' يستخدم لتعديل المقارنة وتعني قليلاً.",
+                "keywords": ["comparative modifier", "a bit", "better", "feel"]
+              },
+              {
+                "question": "My brother ____ video games right now.",
+                "choices": ["A. play", "B. is playing", "C. plays", "D. played"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 right now يدل على المضارع المستمر.",
+                "keywords": ["present continuous", "is playing", "right now", "action"]
+              },
+              {
+                "question": "Water ____ at 100 degrees Celsius.",
+                "choices": ["A. boils", "B. is boiling", "C. boil", "D. boiling"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 الحقائق العلمية الثابتة تستخدم المضارع البسيط.",
+                "keywords": ["present simple", "boils", "fact", "water"]
+              },
+              {
+                "question": "I ____ of buying a new car next month.",
+                "choices": ["A. am thinking", "B. think", "C. thinks", "D. thought"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 التفكير كخطة مستقبلية يستخدم المضارع المستمر.",
+                "keywords": ["present continuous", "thinking", "plan", "future"]
+              },
+              {
+                "question": "We are going to the ____ to buy some bread.",
+                "choices": ["A. baker's", "B. bakers", "C. baker", "D. bakers's"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 محل المخبز يسمى baker's.",
+                "keywords": ["shop", "baker's", "bread", "possessive"]
+              },
+              {
+                "question": "____ and ____ computers are both broken. (Separate ownership)",
+                "choices": ["A. Jim's / Bob's", "B. Jim / Bob", "C. Jim's / Bob", "D. Jim / Bob's"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 الملكية المنفصلة لكل شخص نضيف (') لكل منهما.",
+                "keywords": ["possessive case", "Jim's", "Bob's", "separate"]
+              },
+              {
+                "question": "He cooks his ____ meals; he doesn't like restaurants.",
+                "choices": ["A. owns", "B. own", "C. owner", "D. owned"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 التعبير 'his own' يعني طعامه الخاص الذي يطبخه بنفسه.",
+                "keywords": ["possessive adjective", "own", "cooks", "meals"]
+              },
+              {
+                "question": "It wasn't raining when I ____ the house.",
+                "choices": ["A. leave", "B. leaving", "C. left", "D. was leaving"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 الحدث في الماضي (when) يستخدم الماضي البسيط.",
+                "keywords": ["past simple", "left", "raining", "when"]
+              },
+              {
+                "question": "Did they ____ go to the same school?",
+                "choices": ["A. used to", "B. used", "C. using", "D. use to"],
+                "correct_answer": "D",
+                "difficulty": "Medium",
+                "explanation": "💡 مع Did نستخدم المصدر use to.",
+                "keywords": ["used to", "did", "use to", "past habit"]
+              },
+              {
+                "question": "I never ____ like vegetables, but I do now.",
+                "choices": ["A. use to", "B. use", "C. uses", "D. used to"],
+                "correct_answer": "D",
+                "difficulty": "Medium",
+                "explanation": "💡 العادة في الماضي المنفي تستخدم used to.",
+                "keywords": ["used to", "never", "vegetables", "past"]
+              },
+              {
+                "question": "The picture is hanging ____ the wall.",
+                "choices": ["A. at", "B. in", "C. on", "D. to"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 التعليق على سطح ما يستخدم on.",
+                "keywords": ["preposition", "on", "wall", "hanging"]
+              },
+              {
+                "question": "Are you afraid ____ spiders?",
+                "choices": ["A. with", "B. of", "C. on", "D. at"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 الخوف من شيء يستخدم afraid of.",
+                "keywords": ["adjective preposition", "afraid of", "spiders", "fear"]
+              },
+              {
+                "question": "Don't worry, I ____ help you with your homework.",
+                "choices": ["A. will", "B. am going to", "C. going to", "D. am"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 الوعد بالمساعدة يستخدم will.",
+                "keywords": ["future", "will", "help", "promise"]
+              },
+              {
+                "question": "We ____ to Italy next week. We have the tickets.",
+                "choices": ["A. are flying", "B. will fly", "C. fly", "D. flown"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 الترتيبات المستقبلية المؤكدة تستخدم Present Continuous.",
+                "keywords": ["present continuous", "arrangement", "flying", "tickets"]
+              },
+              {
+                "question": "If she ____ time, she helps her mother.",
+                "choices": ["A. has", "B. have", "C. had", "D. will have"],
+                "correct_answer": "A",
+                "difficulty": "Hard",
+                "explanation": "💡 الصفر (Type 0): حقيقة عامة إذا + مضارع بسيط، مضارع بسيط.",
+                "keywords": ["zero conditional", "has", "helps", "general truth"]
+              },
+              {
+                "question": "If I had a million dollars, I ____ travel the world.",
+                "choices": ["A. would", "B. will", "C. did", "D. can"],
+                "correct_answer": "A",
+                "difficulty": "Hard",
+                "explanation": "💡 افتراض مستحيل في الحاضر (Type 2): If + Past, would + Verb.",
+                "keywords": ["conditional type 2", "had", "would travel", "hypothetical"]
+              },
+              {
+                "question": "I don't like the brown boots, I prefer the black ____.",
+                "choices": ["A. ones", "B. one", "C. once", "D. own"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 الإشارة للجمع (boots) نستخدم ones.",
+                "keywords": ["pronoun", "ones", "boots", "prefer"]
+              },
+              {
+                "question": "This is the ____ expensive hotel in the city. It's very cheap.",
+                "choices": ["A. less", "B. least", "C. least", "D. little"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 أقل تفضيل (superlative) للصفة الطويلة نستخدم least.",
+                "keywords": ["superlative", "least", "expensive", "cheap"]
+              },
+              {
+                "question": "The conference ____ next Monday.",
+                "choices": ["A. start", "B. starting", "C. is start", "D. starts"],
+                "correct_answer": "D",
+                "difficulty": "Medium",
+                "explanation": "💡 موعد حدث مستقبل مجدول يستخدم Present Simple.",
+                "keywords": ["present simple", "starts", "schedule", "conference"]
+              },
+              {
+                "question": "That is the ____ changing room. (For men)",
+                "choices": ["A. men", "B. man's", "C. mans", "D. men's"],
+                "correct_answer": "D",
+                "difficulty": "Medium",
+                "explanation": "💡 غرفة ملابس الرجال (جمع غير منتهي بـ s) نضيف 's (men's).",
+                "keywords": ["possessive plural", "men's", "room", "irregular"]
+              },
+              {
+                "question": "What were you doing when the accident ____?",
+                "choices": ["A. happen", "B. happening", "C. happened", "D. was happening"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 الحدث المفاجئ (accident) يستخدم الماضي البسيط.",
+                "keywords": ["past simple", "happened", "accident", "when"]
+              },
+              {
+                "question": "He ____ be very shy, but now he is outgoing.",
+                "choices": ["A. use to", "B. used to", "C. using", "D. use"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 التغيير في الشخصية في الماضي يستخدم used to.",
+                "keywords": ["used to", "shy", "outgoing", "past"]
+              },
+              {
+                "question": "She entered ____ the room quietly.",
+                "choices": ["A. (no preposition)", "B. into", "C. in", "D. to"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 الفعل entered يتعدى المفعول به مباشرة بدون حرف جر عادة.",
+                "keywords": ["verb", "entered", "no preposition", "room"]
+              },
+              {
+                "question": "Watch out! You ____ fall!",
+                "choices": ["A. are going to", "B. will", "C. shall", "D. go to"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 التنبؤ بناء على دليل حالي (Watch out) يستخدم going to.",
+                "keywords": ["prediction", "going to", "fall", "warning"]
+              },
+              {
+                "question": "If we don't hurry, we ____ miss the bus.",
+                "choices": ["A. will", "B. would", "C. did", "D. had"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 الشرطية الأولى: نتيجة محتملة في المستقبل.",
+                "keywords": ["conditional type 1", "will miss", "hurry", "future"]
+              },
+              {
+                "question": "She made a delicious cake ____ us.",
+                "choices": ["A. for", "B. to", "C. at", "D. with"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 الصنع لشخص ما (لأجله) يستخدم for.",
+                "keywords": ["preposition", "for", "made", "cake"]
+              },
+              {
+                "question": "We like our teacher. ____ classes are interesting.",
+                "choices": ["A. He", "B. His", "C. Him", "D. He's"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 ضمير الملكية للمعلم المذكر هو His.",
+                "keywords": ["possessive adjective", "His", "teacher", "classes"]
+              },
+              {
+                "question": "Please show the photos ____ me.",
+                "choices": ["A. for", "B. at", "C. to", "D. in"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 الفعل show مع المفعول به يستخدم to.",
+                "keywords": ["preposition", "show", "to", "photos"]
+              },
+              {
+                "question": "London is ____ from here than Oxford.",
+                "choices": ["A. far", "B. farthest", "C. more far", "D. farther"],
+                "correct_answer": "D",
+                "difficulty": "Medium",
+                "explanation": "💡 المقارنة لكلمة far تأخذ شكل farther (أو further).",
+                "keywords": ["comparative", "farther", "London", "distance"]
+              },
+              {
+                "question": "She is the ____ runner on the team.",
+                "choices": ["A. fast", "B. faster", "C. most fast", "D. fastest"],
+                "correct_answer": "D",
+                "difficulty": "Easy",
+                "explanation": "💡 افعل التفضيل للصفة fast (قاعدة er+est).",
+                "keywords": ["superlative", "fastest", "runner", "team"]
+              },
+              {
+                "question": "The traffic is ____ worse today than usual.",
+                "choices": ["A. many", "B. very", "C. much", "D. a lot of"],
+                "correct_answer": "C",
+                "difficulty": "Medium",
+                "explanation": "💡 تعديل الصفة المقارنة في الإيجاب نستخدم much.",
+                "keywords": ["comparative", "much", "worse", "traffic"]
+              },
+              {
+                "question": "Be quiet! The baby ____.",
+                "choices": ["A. sleep", "B. is sleeping", "C. sleeps", "D. slept"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 حدث يحدث الآن (النوم) يستخدم Present Continuous.",
+                "keywords": ["present continuous", "is sleeping", "baby", "now"]
+              },
+              {
+                "question": "They usually ____ to the gym on Fridays.",
+                "choices": ["A. go", "B. are going", "C. going", "D. gone"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 العادة (usually) تستخدم Present Simple.",
+                "keywords": ["present simple", "go", "usually", "Fridays"]
+              },
+              {
+                "question": "This soup ____ very good.",
+                "choices": ["A. tastes", "B. is tasting", "C. tasting", "D. taste"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 فعل الحاسة (taste) لا يستخدم غالبًا في الاستمرار.",
+                "keywords": ["stative verb", "tastes", "soup", "sense"]
+              },
+              {
+                "question": "Is that ____ car parked outside?",
+                "choices": ["A. David's", "B. Davids", "C. David", "D. the David's"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 ملكية السيارة لدايفيد (David's car).",
+                "keywords": ["possessive case", "David's", "car", "parked"]
+              },
+              {
+                "question": "We stayed at my ____ house last summer.",
+                "choices": ["A. aunt's", "B. aunts", "C. aunt", "D. aunts's"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 بيت العمة: aunt's house.",
+                "keywords": ["possessive", "aunt's", "house", "stayed"]
+              },
+              {
+                "question": "They started their ____ business last year.",
+                "choices": ["A. owns", "B. own", "C. owner", "D. owning"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 their own business يعني مشروعهم الخاص.",
+                "keywords": ["possessive adjective", "own", "business", "started"]
+              },
+              {
+                "question": "He was driving fast when the police ____ him.",
+                "choices": ["A. stop", "B. stops", "C. stopped", "D. are stopping"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 حدث مقاطع في الماضي يستخدم Past Simple.",
+                "keywords": ["past simple", "stopped", "police", "when"]
+              },
+              {
+                "question": "Where did you ____ live before moving here?",
+                "choices": ["A. used to", "B. used", "C. use", "D. use to"],
+                "correct_answer": "D",
+                "difficulty": "Medium",
+                "explanation": "💡 في السؤال مع did نستخدم use to.",
+                "keywords": ["used to question", "did", "use to", "live"]
+              },
+              {
+                "question": "I ____ play the piano, but I stopped years ago.",
+                "choices": ["A. use to", "B. used", "C. use", "D. used to"],
+                "correct_answer": "D",
+                "difficulty": "Easy",
+                "explanation": "💡 عادة في الماضي توقفت الآن تستخدم used to.",
+                "keywords": ["used to", "play", "piano", "stopped"]
+              },
+              {
+                "question": "The train went ____ the tunnel.",
+                "choices": ["A. on", "B. across", "C. through", "D. above"],
+                "correct_answer": "C",
+                "difficulty": "Medium",
+                "explanation": "💡 المرور من داخل شيء (النفق) يستخدم through.",
+                "keywords": ["preposition", "through", "tunnel", "train"]
+              },
+              {
+                "question": "The city is famous ____ its architecture.",
+                "choices": ["A. with", "B. for", "C. in", "D. at"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 الشهرة بسبب شيء ما تستخدم famous for.",
+                "keywords": ["adjective preposition", "famous for", "architecture", "city"]
+              },
+              {
+                "question": "I think Brazil ____ win the World Cup.",
+                "choices": ["A. will", "B. is going to", "C. shall", "D. go to"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 التنبؤ العام (رأي شخصي) يستخدم will.",
+                "keywords": ["future prediction", "will", "win", "Brazil"]
+              },
+              {
+                "question": "We ____ dinner with the Smiths tonight.",
+                "choices": ["A. are having", "B. will have", "C. have", "D. had"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 ترتيب مستقبل محدد مع tonight يستخدم Present Continuous.",
+                "keywords": ["present continuous", "arrangement", "having", "tonight"]
+              },
+              {
+                "question": "If you mix red and blue, you ____ purple.",
+                "choices": ["A. get", "B. will get", "C. got", "D. getting"],
+                "correct_answer": "B",
+                "difficulty": "Hard",
+                "explanation": "💡 الشرطية الصفر (Type 0): نتيجة حتمية لشرط.",
+                "keywords": ["zero conditional", "will get", "mix", "purple"]
+              },
+              {
+                "question": "If she studied harder, she ____ pass the exam.",
+                "choices": ["A. would", "B. will", "C. did", "D. can"],
+                "correct_answer": "A",
+                "difficulty": "Hard",
+                "explanation": "💡 الشرطية الثانية: افتراض في الحاضر/المستقبل.",
+                "keywords": ["conditional type 2", "would pass", "studied", "exam"]
+              },
+              {
+                "question": "I broke my glasses. I need to buy new ____.",
+                "choices": ["A. one", "B. ones", "C. once", "D. on"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 الإشارة للنظارات (جمع) نستخدم ones.",
+                "keywords": ["pronoun", "ones", "glasses", "new"]
+              },
+              {
+                "question": "This is the ____ interesting book I have ever read.",
+                "choices": ["A. less", "B. least", "C. least", "D. little"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 أعلى تفضيل مع صفة طويلة (interesting) نستخدم most.",
+                "keywords": ["superlative", "most interesting", "book", "ever"]
+              },
+              {
+                "question": "Our flight ____ at 6:00 PM.",
+                "choices": ["A. arrive", "B. arriving", "C. is arrive", "D. arrives"],
+                "correct_answer": "D",
+                "difficulty": "Medium",
+                "explanation": "💡 موعد الرحلة المجدول يستخدم Present Simple.",
+                "keywords": ["present simple", "arrives", "flight", "schedule"]
+              },
+              {
+                "question": "____ mother is a doctor. (Two brothers share one mother)",
+                "choices": ["A. John and Tom", "B. John's and Tom", "C. John's and Tom's", "D. John and Tom's"],
+                "correct_answer": "D",
+                "difficulty": "Medium",
+                "explanation": "💡 ملكية مشتركة نضيف 's في آخر الاسمين فقط (John and Tom's).",
+                "keywords": ["joint possession", "John and Tom's", "mother", "shared"]
+              },
+              {
+                "question": "I saw him while I ____ for the bus.",
+                "choices": ["A. wait", "B. waited", "C. was waiting", "D. am waiting"],
+                "correct_answer": "C",
+                "difficulty": "Medium",
+                "explanation": "💡 حدث مستمر في الماضي مقطوع بحدث آخر.",
+                "keywords": ["past continuous", "was waiting", "saw", "while"]
+              },
+              {
+                "question": "My grandfather ____ walk 5 miles every day.",
+                "choices": ["A. used", "B. used to", "C. use to", "D. using"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 عادة في الماضي تستخدم used to.",
+                "keywords": ["used to", "walk", "grandfather", "every day"]
+              },
+              {
+                "question": "Can you answer ____ my question?",
+                "choices": ["A. (no preposition)", "B. to", "C. on", "D. for"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 الفعل answer يتعدى المفعول به مباشرة بدون حرف جر.",
+                "keywords": ["verb", "answer", "no preposition", "question"]
+              },
+              {
+                "question": "Look at the sun! It ____ be a hot day.",
+                "choices": ["A. is going to", "B. will", "C. shall", "D. goes to"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 التنبؤ بناء على دليل حسي (الشمس) يستخدم going to.",
+                "keywords": ["prediction", "going to", "hot day", "sun"]
+              },
+              {
+                "question": "If I see him, I ____ give him the message.",
+                "choices": ["A. will", "B. would", "C. did", "D. am"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 الشرطية الأولى: نتيجة محتملة في المستقبل.",
+                "keywords": ["conditional type 1", "will give", "see", "message"]
+              },
+              {
+                "question": "I told the truth ____ him.",
+                "choices": ["A. to", "B. for", "C. at", "D. of"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 القول لشخص ما يستخدم tell + to + object.",
+                "keywords": ["verb", "tell", "to", "truth"]
+              },
+              {
+                "question": "Their car is red. ____ is blue.",
+                "choices": ["A. Our", "B. Ours", "C. We", "D. Us"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 ضمير الملكية للإشارة للسيارة (ours).",
+                "keywords": ["possessive pronoun", "Ours", "car", "blue"]
+              },
+              {
+                "question": "Did you buy a gift ____ your mother?",
+                "choices": ["A. to", "B. at", "C. for", "D. on"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 الشراء لشخص ما (لأجله) يستخدم for.",
+                "keywords": ["preposition", "for", "buy", "mother"]
+              },
+              {
+                "question": "English is ____ than Chinese.",
+                "choices": ["A. easy", "B. easiest", "C. more easy", "D. easier"],
+                "correct_answer": "D",
+                "difficulty": "Easy",
+                "explanation": "💡 المقارنة لصفة قصيرة (easy) نضيف er.",
+                "keywords": ["comparative", "easier", "English", "Chinese"]
+              },
+              {
+                "question": "Mount Everest is the ____ mountain in the world.",
+                "choices": ["A. high", "B. higher", "C. most high", "D. highest"],
+                "correct_answer": "D",
+                "difficulty": "Easy",
+                "explanation": "💡 التفضيل الأعلى لـ high هو highest.",
+                "keywords": ["superlative", "highest", "mountain", "Everest"]
+              },
+              {
+                "question": "Can you speak ____ slower, please?",
+                "choices": ["A. a more", "B. many", "C. a bit", "D. very"],
+                "correct_answer": "C",
+                "difficulty": "Medium",
+                "explanation": "💡 نستخدم a bit لتعديل الصفة المقارنة.",
+                "keywords": ["comparative modifier", "a bit", "slower", "speak"]
+              },
+              {
+                "question": "Why ____ you wearing a coat? It's hot!",
+                "choices": ["A. do", "B. are", "C. does", "D. is"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 سؤال عن فعل يحدث الآن (Present Continuous).",
+                "keywords": ["present continuous question", "are wearing", "why", "coat"]
+              },
+              {
+                "question": "Vegetarians ____ eat meat.",
+                "choices": ["A. don't", "B. doesn't", "C. aren't", "D. didn't"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 النفي مع الجمع vegetarians يستخدم don't.",
+                "keywords": ["present simple negative", "don't", "eat", "meat"]
+              },
+              {
+                "question": "I ____ what you mean. (Understanding)",
+                "choices": ["A. see", "B. am seeing", "C. seeing", "D. saw"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 الفهم والمعنى لا يستخدم مع الاستمرار عادة.",
+                "keywords": ["stative verb", "see", "understand", "mean"]
+              },
+              {
+                "question": "Have you seen the ____ section in the newspaper?",
+                "choices": ["A. sports", "B. sport", "C. sport's", "D. sports'"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 صفة تصف القسم (sports section) بدون إضافة ملكية.",
+                "keywords": ["noun adjunct", "sports", "section", "newspaper"]
+              },
+              {
+                "question": "The ____ room is at the end of hall. (Room for teachers)",
+                "choices": ["A. teachers'", "B. teachers", "C. teacher", "D. teacher's"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 غرفة المعلمين (جمع) تستخدم teachers'.",
+                "keywords": ["possessive plural", "teachers'", "room", "hall"]
+              },
+              {
+                "question": "Mind your ____ business!",
+                "choices": ["A. owns", "B. own", "C. owner", "D. owned"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 'Mind your own business' تعني اهتم بشؤونك الخاصة.",
+                "keywords": ["expression", "own business", "mind", "idiom"]
+              },
+              {
+                "question": "It ____ when we walked home.",
+                "choices": ["A. rain", "B. rained", "C. was raining", "D. rains"],
+                "correct_answer": "C",
+                "difficulty": "Medium",
+                "explanation": "💡 حدث مستمر أثناء حدث آخر في الماضي.",
+                "keywords": ["past continuous", "was raining", "walked", "home"]
+              },
+              {
+                "question": "Did you ____ have long hair?",
+                "choices": ["A. used to", "B. used", "C. use", "D. use to"],
+                "correct_answer": "D",
+                "difficulty": "Medium",
+                "explanation": "💡 في صيغة السؤال (Did) نستخدم use to.",
+                "keywords": ["used to question", "did you use to", "have", "hair"]
+              },
+              {
+                "question": "We ____ go to the beach every summer.",
+                "choices": ["A. used", "B. used to", "C. use", "D. used to"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 عادة في الماضي (every summer) تستخدم used to.",
+                "keywords": ["used to", "beach", "summer", "past"]
+              },
+              {
+                "question": "The plane flew ____ the clouds.",
+                "choices": ["A. in", "B. on", "C. above", "D. at"],
+                "correct_answer": "C",
+                "difficulty": "Medium",
+                "explanation": "💡 الطيران أعلى السحب يستخدم above.",
+                "keywords": ["preposition", "above", "clouds", "plane"]
+              },
+              {
+                "question": "He is married ____ a doctor.",
+                "choices": ["A. with", "B. to", "C. for", "D. at"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 الزواج من شخص ما يستخدم married to.",
+                "keywords": ["preposition", "married to", "doctor", "spouse"]
+              },
+              {
+                "question": "My bag is heavy. – I ____ carry it for you.",
+                "choices": ["A. will", "B. am going to", "C. going to", "D. am"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 عرض المساعدة الفوري يستخدم will.",
+                "keywords": ["future", "will", "carry", "offer"]
+              },
+              {
+                "question": "What ____ you doing next weekend?",
+                "choices": ["A. are", "B. will", "C. do", "D. have"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 السؤال عن ترتيب مستقبل يستخدم Present Continuous.",
+                "keywords": ["present continuous", "are doing", "next weekend", "plans"]
+              },
+              {
+                "question": "If the weather is good, we ____ have a picnic.",
+                "choices": ["A. will", "B. would", "C. did", "D. are"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 الشرطية الأولى: النتيجة إذا تحقق الشرط.",
+                "keywords": ["conditional type 1", "will have", "weather", "picnic"]
+              },
+              {
+                "question": "If I were rich, I ____ buy a yacht.",
+                "choices": ["A. would", "B. will", "C. did", "D. can"],
+                "correct_answer": "A",
+                "difficulty": "Hard",
+                "explanation": "💡 افتراض خيالي في الحاضر (If I were... I would).",
+                "keywords": ["conditional type 2", "would buy", "rich", "yacht"]
+              },
+              {
+                "question": "I have three pens. You can take the green ____.",
+                "choices": ["A. ones", "B. one", "C. once", "D. on"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 الإشارة لقلم واحد (singular) نستخدم one.",
+                "keywords": ["pronoun", "one", "pen", "green"]
+              },
+              {
+                "question": "He is the ____ hardworking employee here. He is lazy.",
+                "choices": ["A. less", "B. least", "C. least", "D. little"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 أقل تفضيل (least) مع صفة تنتهي بـ y (hardworking).",
+                "keywords": ["superlative", "least", "hardworking", "lazy"]
+              },
+              {
+                "question": "The film ____ at 11:00 PM.",
+                "choices": ["A. end", "B. ending", "C. is end", "D. ends"],
+                "correct_answer": "D",
+                "difficulty": "Medium",
+                "explanation": "💡 وقت بداية أو نهاية الفيلم المجدول يستخدم Present Simple.",
+                "keywords": ["present simple", "ends", "film", "schedule"]
+              },
+              {
+                "question": "That is ____ new car. (Shared by husband and wife)",
+                "choices": ["A. Mr. and Mrs. Smith", "B. Mr. and Mrs. Smith's", "C. Mr's. and Mrs Smith", "D. Mr. and Mrs. Smith's"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 الملكية المشتركة لزوجين: Mr. and Mrs. Smith's.",
+                "keywords": ["joint possession", "Mr. and Mrs. Smith's", "car", "shared"]
+              },
+              {
+                "question": "She ____ her leg while she was skiing.",
+                "choices": ["A. break", "B. breaking", "C. broke", "D. was breaking"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 حدث انقطع أثناء استمرار آخر في الماضي (Past Simple).",
+                "keywords": ["past simple", "broke", "leg", "while"]
+              },
+              {
+                "question": "I didn't ____ like coffee, but now I drink it every day.",
+                "choices": ["A. used to", "B. use to", "C. used", "D. using"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 في النفي (didn't) نستخدم use to.",
+                "keywords": ["used to negative", "didn't use to", "coffee", "past"]
+              },
+              {
+                "question": "Please listen ____ the instructions carefully.",
+                "choices": ["A. to", "B. at", "C. on", "D. with"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 الفعل listen يتبع بحرف الجر to.",
+                "keywords": ["preposition", "listen to", "instructions", "hear"]
+              },
+              {
+                "question": "I've bought the paint. I ____ paint the kitchen.",
+                "choices": ["A. am going to", "B. will", "C. shall", "D. go to"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 نية فعل شيء قريبًا (بعد تحضير الأدوات) تستخدم going to.",
+                "keywords": ["intention", "going to", "paint", "plan"]
+              },
+              {
+                "question": "If you touch the fire, you ____ get burned.",
+                "choices": ["A. will", "B. would", "C. did", "D. had"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 الشرطية الصفر: نتيجة حتمية لفعل طبيعي.",
+                "keywords": ["zero conditional", "will get", "touch", "fire"]
+              },
+              {
+                "question": "Pass the salt ____ me, please.",
+                "choices": ["A. to", "B. for", "C. at", "D. of"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 تمرير شيء لشخص يستخدم pass + to.",
+                "keywords": ["preposition", "pass", "to", "salt"]
+              },
+              {
+                "question": "I lost my phone. Can I use ____?",
+                "choices": ["A. you", "B. yours", "C. your", "D. you're"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 ضمير الملكية (yours) يعني هاتفك أنت.",
+                "keywords": ["possessive pronoun", "yours", "phone", "use"]
+              },
+              {
+                "question": "She bought a new toy ____ her dog.",
+                "choices": ["A. to", "B. at", "C. for", "D. on"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 الشراء لحيوان أليف (for) يعني لأجله.",
+                "keywords": ["preposition", "for", "bought", "dog"]
+              },
+              {
+                "question": "Your results are ____ than mine.",
+                "choices": ["A. good", "B. goodest", "C. more good", "D. better"],
+                "correct_answer": "D",
+                "difficulty": "Easy",
+                "explanation": "💡 المقارنة لـ good هي better (شكل غير منتظم).",
+                "keywords": ["comparative", "better", "good", "results"]
+              },
+              {
+                "question": "Who is the ____ person in your family?",
+                "choices": ["A. old", "B. older", "C. most old", "D. oldest"],
+                "correct_answer": "D",
+                "difficulty": "Easy",
+                "explanation": "💡 التفضيل الأعلى لـ old هو oldest.",
+                "keywords": ["superlative", "oldest", "person", "family"]
+              },
+              {
+                "question": "A car is ____ more expensive than a bicycle.",
+                "choices": ["A. many", "B. very", "C. much", "D. a lot of"],
+                "correct_answer": "C",
+                "difficulty": "Medium",
+                "explanation": "💡 تعديل المقارنة (more expensive) نستخدم much.",
+                "keywords": ["comparative", "much", "more expensive", "car"]
+              },
+              {
+                "question": "Look! The bus ____.",
+                "choices": ["A. come", "B. is coming", "C. comes", "D. came"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 حدث يحدث الآن أمامنا (Look) يستخدم Present Continuous.",
+                "keywords": ["present continuous", "is coming", "bus", "now"]
+              },
+              {
+                "question": "The sun ____ in east.",
+                "choices": ["A. rises", "B. is rising", "C. rise", "D. rising"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 حقيقة علمية/طبيعية تستخدم Present Simple.",
+                "keywords": ["present simple", "rises", "sun", "east"]
+              },
+              {
+                "question": "I ____ a lot of money in my wallet right now.",
+                "choices": ["A. have", "B. am having", "C. had", "D. having"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 فعل الملكية (have) لا يستخدم غالبًا مع الاستمرار.",
+                "keywords": ["stative verb", "have", "money", "possession"]
+              },
+              {
+                "question": "I need to go to the ____ to buy some medicine.",
+                "choices": ["A. chemist's", "B. chemist", "C. chemists", "D. chemist's shop"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 الصيدلية تسمى chemist's.",
+                "keywords": ["shop", "chemist's", "medicine", "buy"]
+              },
+              {
+                "question": "The ____ toys are all over the floor. (Toys belonging to children)",
+                "choices": ["A. children's", "B. childrens", "C. childs", "D. childrens'"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 ملكية الأطفال (جمع غير منتهي بـ s) نضيف 's (children's).",
+                "keywords": ["possessive plural", "children's", "toys", "irregular"]
+              },
+              {
+                "question": "He wants to start his ____ company.",
+                "choices": ["A. owns", "B. own", "C. owner", "D. owning"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 his own company تعني شركته الخاصة.",
+                "keywords": ["possessive adjective", "own", "company", "start"]
+              },
+              {
+                "question": "We were watching TV when the power ____ off.",
+                "choices": ["A. go", "B. goes", "C. went", "D. was going"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 حدث فجائي في الماضي يستخدم Past Simple.",
+                "keywords": ["past simple", "went", "power", "when"]
+              },
+              {
+                "question": "Did he ____ wear glasses?",
+                "choices": ["A. used to", "B. used", "C. use", "D. use to"],
+                "correct_answer": "D",
+                "difficulty": "Medium",
+                "explanation": "💡 في السؤال مع did نستخدم use to.",
+                "keywords": ["used to question", "did he use to", "wear", "glasses"]
+              },
+              {
+                "question": "There ____ be a cinema here, but it closed.",
+                "choices": ["A. use to", "B. used", "C. use", "D. used to"],
+                "correct_answer": "D",
+                "difficulty": "Easy",
+                "explanation": "💡 وجود شيء في الماضي ثم زال يستخدم There used to be.",
+                "keywords": ["used to", "cinema", "there used to be", "past"]
+              },
+              {
+                "question": "Put the milk ____ the fridge.",
+                "choices": ["A. on", "B. at", "C. in", "D. over"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 وضع شيء داخل حاوية (الثلاجة) يستخدم in.",
+                "keywords": ["preposition", "in", "fridge", "milk"]
+              },
+              {
+                "question": "I am waiting ____ the bus.",
+                "choices": ["A. to", "B. for", "C. at", "D. on"],
+                "correct_answer": "B",
+                "difficulty": "Easy",
+                "explanation": "💡 الانتظار لشيء ما يستخدم wait for.",
+                "keywords": ["preposition", "wait for", "bus", "waiting"]
+              },
+              {
+                "question": "I think it ____ snow later.",
+                "choices": ["A. will", "B. is going to", "C. shall", "D. goes to"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 التنبؤ العام يستخدم will.",
+                "keywords": ["future prediction", "will", "snow", "think"]
+              },
+              {
+                "question": "She ____ the doctor at 10 AM tomorrow.",
+                "choices": ["A. is seeing", "B. sees", "C. will see", "D. saw"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 موعد طبي مستقبل مجدول يستخدم Present Continuous.",
+                "keywords": ["present continuous", "is seeing", "doctor", "appointment"]
+              },
+              {
+                "question": "If you don't leave now, you ____ be late.",
+                "choices": ["A. will", "B. would", "C. did", "D. had"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 الشرطية الأولى: نتيجة محتملة.",
+                "keywords": ["conditional type 1", "will be", "late", "leave"]
+              },
+              {
+                "question": "If I saw a ghost, I ____ scream.",
+                "choices": ["A. would", "B. will", "C. did", "D. can"],
+                "correct_answer": "A",
+                "difficulty": "Hard",
+                "explanation": "💡 الشرطية الثانية: افتراض خيالي في الماضي/C.",
+                "keywords": ["conditional type 2", "would scream", "ghost", "imaginary"]
+              },
+              {
+                "question": "I like these cookies. Can I have another ____?",
+                "choices": ["A. ones", "B. one", "C. once", "D. on"],
+                "correct_answer": "A",
+                "difficulty": "Easy",
+                "explanation": "💡 الإشارة للبسكويت (جمع) نستخدم ones.",
+                "keywords": ["pronoun", "ones", "cookies", "another"]
+              },
+              {
+                "question": "This path is the ____ dangerous of all. It is very safe.",
+                "choices": ["A. less", "B. least", "C. least", "D. little"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 أقل تفضيل لصفة طويلة (dangerous) هو least.",
+                "keywords": ["superlative", "least", "dangerous", "safe"]
+              },
+              {
+                "question": "School ____ in September.",
+                "choices": ["A. open", "B. opening", "C. is open", "D. opens"],
+                "correct_answer": "D",
+                "difficulty": "Medium",
+                "explanation": "💡 تاريخ بدء الدراسة المجدول يستخدم Present Simple.",
+                "keywords": ["present simple", "opens", "school", "schedule"]
+              },
+              {
+                "question": "____ and ____ hair is blonde. (Two people, separate hair)",
+                "choices": ["A. Amy / Sue", "B. Amy's / Sue", "C. Amy's / Sue's", "D. Amy's and Sue's"],
+                "correct_answer": "D",
+                "difficulty": "Hard",
+                "explanation": "💡 ملكية منفصلة لكل شخص (Amy's and Sue's).",
+                "keywords": ["separate possession", "Amy's and Sue's", "hair", "blonde"]
+              },
+              {
+                "question": "She ____ a shower when phone rang.",
+                "choices": ["A. have", "B. having", "C. was having", "D. had"],
+                "correct_answer": "C",
+                "difficulty": "Easy",
+                "explanation": "💡 حدث مستمر في الماضي interrupted بحدث آخر.",
+                "keywords": ["past continuous", "was having", "shower", "rang"]
+              },
+              {
+                "question": "I didn't ____ enjoy reading, but I love it now.",
+                "choices": ["A. used to", "B. use to", "C. used", "D. using"],
+                "correct_answer": "B",
+                "difficulty": "Medium",
+                "explanation": "💡 النفي مع didn't يتطلب المصدر use to.",
+                "keywords": ["used to negative", "didn't use to", "enjoy", "reading"]
+              },
+              {
+                "question": "He called ____ the police immediately.",
+                "choices": ["A. (no preposition)", "B. to", "C. at", "D. for"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 الفعل call (بمعنى استدعاء/اتصل) يتعدى المفعول به مباشرة.",
+                "keywords": ["verb", "call", "no preposition", "police"]
+              },
+              {
+                "question": "Look at that hole! He ____ fall in.",
+                "choices": ["A. is going to", "B. will", "C. shall", "D. goes to"],
+                "correct_answer": "A",
+                "difficulty": "Medium",
+                "explanation": "💡 التنبؤ بناء على دليل قوي (الحفرة) يستخدم going to.",
+                "keywords": ["prediction", "going to", "fall", "hole"]
+              },
+              {
+                "question": "If I had more time, I ____ learn to play the guitar.",
+                "choices": ["A. would", "B. will", "C. did", "D. can"],
+                "correct_answer": "A",
+                "difficulty": "Hard",
+                "explanation": "💡 الشرطية الثانية: افتراض في الحاضر (If I had... I would).",
+                "keywords": ["conditional type 2", "would learn", "time", "guitar"]
+              }
+            ]
+          }
+        };
+
+        // --- APP LOGIC ---
+
+        let currentLecture = null;
+        let userAnswers = {}; // { questionIndex: 'A' | 'B' ... }
+        let timerInterval = null;
+        let totalTimeSeconds = 0;
+        let remainingTime = 0;
+
+        const homeView = document.getElementById('home-view');
+        const examView = document.getElementById('exam-view');
+        const resultView = document.getElementById('result-view');
+
+        // --- INITIALIZATION ---
+        function init() {
+            const lectureList = document.getElementById('lecture-list');
+            lectureList.innerHTML = '';
+            
+            Object.keys(examData).forEach(key => {
+                const lecture = examData[key];
+                const card = document.createElement('div');
+                card.className = 'lecture-card fade-in';
+                card.onclick = () => startExam(key);
+                
+                card.innerHTML = `
+                    <h2>${key}</h2>
+                    <p>${lecture.questions.length} Questions</p>
+                `;
+                
+                lectureList.appendChild(card);
+            });
+        }
+
+        // --- NAVIGATION ---
+        function switchView(viewId) {
+            homeView.classList.add('hidden');
+            examView.classList.add('hidden');
+            resultView.classList.add('hidden');
+            
+            const target = document.getElementById(viewId);
+            target.classList.remove('hidden');
+            target.classList.add('fade-in');
+            
+            // Reset scroll
+            window.scrollTo(0,0);
+        }
+
+        function goHome() {
+            stopTimer();
+            switchView('home-view');
+        }
+
+        // --- EXAM LOGIC ---
+        function startExam(lectureKey) {
+            currentLecture = lectureKey;
+            userAnswers = {};
+            
+            const questions = examData[lectureKey].questions;
+            // 1 minute per question
+            totalTimeSeconds = questions.length * 60; 
+            remainingTime = totalTimeSeconds;
+
+            renderQuestions(lectureKey);
+            updateTimerDisplay();
+            startTimer();
+            switchView('exam-view');
+        }
+
+        function renderQuestions(lectureKey) {
+            const container = document.getElementById('questions-container');
+            const title = document.getElementById('exam-title');
+            const questions = examData[lectureKey].questions;
+            
+            title.innerText = lectureKey;
+            container.innerHTML = '';
+
+            questions.forEach((q, index) => {
+                const qCard = document.createElement('div');
+                qCard.className = 'question-card fade-in';
+                qCard.id = `q-${index}`;
+
+                const diffClass = `diff-${q.difficulty.toLowerCase()}`;
+
+                // Generate Choices
+                let choicesHtml = '';
+                q.choices.forEach(choice => {
+                    const letter = choice.charAt(0); // 'A', 'B', etc.
+                    choicesHtml += `
+                        <label class="choice-label">
+                            <input type="radio" name="q${index}" value="${letter}" onchange="selectAnswer(${index}, '${letter}')">
+                            ${choice}
+                        </label>
+                    `;
+                });
+
+                qCard.innerHTML = `
+                    <div class="question-header">
+                        <span class="question-text">${index + 1}. ${q.question}</span>
+                        <span class="difficulty-badge ${diffClass}">${q.difficulty}</span>
+                    </div>
+                    <div class="choices">
+                        ${choicesHtml}
+                    </div>
+                `;
+                
+                container.appendChild(qCard);
+            });
+        }
+
+        function selectAnswer(index, answer) {
+            userAnswers[index] = answer;
+        }
+
+        // --- TIMER ---
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            
+            timerInterval = setInterval(() => {
+                remainingTime--;
+                updateTimerDisplay();
+                
+                if (remainingTime <= 0) {
+                    finishExam();
+                }
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(remainingTime / 60);
+            const seconds = remainingTime % 60;
+            const percentage = (remainingTime / totalTimeSeconds) * 100;
+            
+            document.getElementById('timer-label').innerText = `Time Remaining: ${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+            document.getElementById('timer-percentage').innerText = `${Math.round(percentage)}%`;
+            
+            const bar = document.getElementById('timer-bar');
+            bar.style.width = `${percentage}%`;
+            
+            // Color change based on urgency
+            if (percentage < 20) {
+                bar.style.backgroundColor = '#ef4444'; // Red
+            } else if (percentage < 50) {
+                bar.style.backgroundColor = '#eab308'; // Yellow
+            } else {
+                bar.style.backgroundColor = '#2563eb'; // Blue
+            }
+        }
+
+        // --- SUBMISSION & RESULTS ---
+        function finishExam() {
+            stopTimer();
+            calculateResults();
+            switchView('result-view');
+        }
+
+        function calculateResults() {
+            const questions = examData[currentLecture].questions;
+            let score = 0;
+
+            questions.forEach((q, index) => {
+                if (userAnswers[index] === q.correct_answer) {
+                    score++;
+                }
+            });
+
+            const total = questions.length;
+            const percentage = Math.round((score / total) * 100);
+
+            // Update Header
+            document.getElementById('final-score').innerText = `Your Score: ${score}/${total} – ${percentage}%`;
+            
+            let msg = "";
+            if (percentage >= 90) msg = "🌟 MashaAllah! Outstanding performance!";
+            else if (percentage >= 75) msg = "👏 Great job! Keep it up!";
+            else if (percentage >= 50) msg = "💪 Good effort. Review the mistakes.";
+            else msg = "📚 Don't give up! Study and try again.";
+            
+            document.getElementById('motivational-msg').innerText = msg;
+
+            renderReview(currentLecture);
+        }
+
+        function renderReview(lectureKey) {
+            const container = document.getElementById('review-container');
+            const questions = examData[lectureKey].questions;
+            container.innerHTML = '';
+
+            questions.forEach((q, index) => {
+                const userChoice = userAnswers[index];
+                const isCorrect = userChoice === q.correct_answer;
+                
+                const card = document.createElement('div');
+                card.className = `question-card review-question ${isCorrect ? 'correct-answer-card' : 'wrong-answer-card'}`;
+
+                // Highlight Keywords
+                let processedText = q.question;
+                if (q.keywords && q.keywords.length > 0) {
+                    q.keywords.forEach(kw => {
+                        // Create a regex that is case-insensitive but keeps original case in replacement
+                        const regex = new RegExp(`(${kw})`, 'gi');
+                        processedText = processedText.replace(regex, '<span class="keyword">$1</span>');
+                    });
+                }
+
+                // Generate Choices with visual feedback
+                let choicesHtml = '';
+                q.choices.forEach(choice => {
+                    const letter = choice.charAt(0);
+                    let className = 'choice-label';
+                    let isDisabled = true;
+
+                    if (letter === q.correct_answer) {
+                        className += ' review-correct'; // Always show correct green
+                    } else if (letter === userChoice && !isCorrect) {
+                        className += ' review-wrong'; // User choice wrong -> red border
+                    }
+
+                    choicesHtml += `
+                        <div class="${className}">
+                            <input type="radio" disabled ${letter === userChoice ? 'checked' : ''}>
+                            ${choice}
+                        </div>
+                    `;
+                });
+
+                card.innerHTML = `
+                    <div class="question-header">
+                        <span class="question-text">${index + 1}. ${processedText}</span>
+                        <span class="difficulty-badge diff-${q.difficulty.toLowerCase()}">${q.difficulty}</span>
+                    </div>
+                    <div class="choices">
+                        ${choicesHtml}
+                    </div>
+                    <div class="explanation-box">
+                        <strong>Explanation:</strong><br>
+                        ${q.explanation}
+                    </div>
+                `;
+                
+                container.appendChild(card);
+            });
+        }
+
+        function retakeExam() {
+            startExam(currentLecture);
+        }
+
+        // Start App
+        init();
+
+    </script>
+</body>
+</html>
